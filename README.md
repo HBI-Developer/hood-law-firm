@@ -4,7 +4,10 @@
   <img align="center" src="./public/icon.svg" alt="Hood Lawfirm Icon" width="200px">
 </div>
 
-<div style="height: 15px;"></div>
+<div style="height: 15px;">
+
+  
+</div>
 
 <div align="center">
   <p align="center">
