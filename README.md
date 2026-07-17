@@ -1,15 +1,7 @@
 # ⚖️ Hood Bin Adel Law Firm
 
-<div align="center" style="margin-bottom: 15px;">
-  <img align="center" src="./public/icon.svg" alt="Hood Lawfirm Icon" width="200px">
-</div>
-
-<div style="height: 15px;">
-
-  
-</div>
-
 <div align="center">
+  <img align="center" src="./public/icon.svg" alt="Hood Lawfirm Icon" width="200px" vspace=15>
   <p align="center">
     <strong>مكتب هود بن عادل للمحاماة والاستشارات القانونية</strong>
   </p>
