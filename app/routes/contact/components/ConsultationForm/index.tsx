@@ -34,7 +34,7 @@ export default function ConsultationForm() {
       setError,
       formState: { errors },
     } = useForm<FormData>({
-      resolver: zodResolver(CHECK_CONTACT_FIELDS_SCHEMA),
+      resolver: zodResolver(CHECK_CONTACT_FIELDS_SCHEMA) as any,
       mode: "onSubmit",
     });
 

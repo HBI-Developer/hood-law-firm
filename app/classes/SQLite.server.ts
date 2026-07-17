@@ -21,7 +21,7 @@ import {
   team,
   testimonials,
 } from "~/databases/schema";
-import type { HoodDatabase } from "./type";
+import type { HoodDatabase, ArticleWithCategory } from "./type";
 
 export default class SQLite implements HoodDatabase {
   async getStats(lang: Locale) {
@@ -164,7 +164,7 @@ export default class SQLite implements HoodDatabase {
   }
 
   async getArticle(lang: Locale, slug: string) {
-    let article: InferSelectModel<typeof articles> | undefined,
+    let article: ArticleWithCategory | undefined,
       error = false;
 
     try {

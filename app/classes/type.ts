@@ -11,6 +11,10 @@ import type {
   testimonials,
 } from "~/databases/schema";
 
+export interface ArticleWithCategory extends InferSelectModel<typeof articles> {
+  categoryDetails?: InferSelectModel<typeof blogCategories> | null;
+}
+
 export interface HoodDatabase {
   getStats(
     lang: Locale,
@@ -56,12 +60,12 @@ export interface HoodDatabase {
     category: number,
     limit: number,
     offset: number,
-  ): Promise<Array<InferSelectModel<typeof articles>>>;
+  ): Promise<Array<ArticleWithCategory>>;
 
   getArticle(
     lang: Locale,
     slug: string,
-  ): Promise<readonly [InferSelectModel<typeof articles> | undefined, boolean]>;
+  ): Promise<readonly [ArticleWithCategory | undefined, boolean]>;
 
   getPrevArticle(
     lang: Locale,

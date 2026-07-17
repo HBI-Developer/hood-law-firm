@@ -44,7 +44,7 @@ export default function ApplicationFormView({
       setError,
       formState: { errors },
     } = useForm<FormData>({
-      resolver: zodResolver(CHECK_JOB_APPLICATION_SCHEMA),
+      resolver: zodResolver(CHECK_JOB_APPLICATION_SCHEMA) as any,
       mode: "onSubmit",
     });
 
