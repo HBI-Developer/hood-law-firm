@@ -4,7 +4,12 @@
   <img align="center" src="./public/icon.svg" alt="Hood Lawfirm Icon" width="200px">
 </div>
 
+<div style="height: 15px;"></div>
+
 <div align="center">
+  <p align="center">
+    <strong>مكتب هود بن عادل للمحاماة والاستشارات القانونية</strong>
+  </p>
   <p align="center">
     A premium, fully localized, and highly performant digital portal designed for a modern legal firm. Built on React 19, React Router v7, Drizzle ORM, and Tailwind CSS.
   </p>
