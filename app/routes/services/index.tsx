@@ -1,31 +1,22 @@
-import { getFixedT } from "~/i18n/server";
 import { data, type LoaderFunctionArgs } from "react-router";
-import { ServicesHero, ServicesSection } from "./components";
 import { hooddb } from "~/constants.server";
+import { getFixedT } from "~/i18n/server";
+import { createMeta, pageMetaTags } from "~/utils/meta";
+import { ServicesHero, ServicesSection } from "./components";
 
-export const loader = async ({ request, params }: LoaderFunctionArgs) => {
-  const t = await getFixedT(request),
+export const loader = async ({ request, params, url }: LoaderFunctionArgs) => {
+  const t = await getFixedT(request, url),
     { lang } = params as { lang: Locale },
     [servicesCollection, servicesError] = await hooddb.getServices(lang);
 
   return data({
     services: servicesCollection,
     servicesError,
-    metaTags: {
-      title: t("title", { title: t("link.services") }),
-      description: t("services.description"),
-    },
+    metaTags: pageMetaTags(t, t("link.services"), t("services.description")),
   });
 };
 
-// @ts-expect-error TypeScript Analyzer is wrong
-export function meta({ data }: typeof loader) {
-  if (!data) return [{ title: "Law Firm" }];
-
-  const { title, description } = data.metaTags;
-
-  return [{ title }, { name: "description", content: description }];
-}
+export const meta = createMeta;
 
 export default function Services() {
   return (

@@ -1,15 +1,11 @@
 export default function getPaginationRange(current: number, total: number) {
   const delta = 1,
-    range = [],
-    rangeWithDots = [];
-  let l;
+    range: number[] = [],
+    rangeWithDots: Array<number | string> = [];
+  let l: number | undefined;
 
   for (let i = 1; i <= total; i++) {
-    if (
-      i === 1 ||
-      i === total ||
-      (i >= current - delta && i <= current + delta)
-    ) {
+    if (i === 1 || i === total || (i >= current - delta && i <= current + delta)) {
       range.push(i);
     }
   }

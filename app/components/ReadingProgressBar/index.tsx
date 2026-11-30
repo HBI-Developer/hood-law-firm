@@ -30,8 +30,7 @@ export default function ReadingProgressBar({
           } else if (scrollY > articleEnd) {
             setScroll(100);
           } else {
-            const progress =
-              ((scrollY - articleStart) / (articleEnd - articleStart)) * 100;
+            const progress = ((scrollY - articleStart) / (articleEnd - articleStart)) * 100;
             setScroll(Math.min(100, Math.max(0, progress)));
           }
 

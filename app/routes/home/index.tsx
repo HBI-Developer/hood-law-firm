@@ -1,4 +1,7 @@
-import type { Route } from "../home/+types/index";
+import { data, type LoaderFunctionArgs } from "react-router";
+import { hooddb } from "~/constants.server";
+import { getFixedT } from "~/i18n/server";
+import { createMeta } from "~/utils/meta";
 import {
   AwardsSection,
   HeroSection,
@@ -6,12 +9,9 @@ import {
   StatsSection,
   TestimonialsSection,
 } from "./components";
-import { data, type LoaderFunctionArgs } from "react-router";
-import { getFixedT } from "~/i18n/server";
-import { hooddb } from "~/constants.server";
 
-export const loader = async ({ request, params }: LoaderFunctionArgs) => {
-  const t = await getFixedT(request),
+export const loader = async ({ request, params, url }: LoaderFunctionArgs) => {
+  const t = await getFixedT(request, url),
     { lang } = params as { lang: Locale },
     [stats, statsError] = await hooddb.getStats(lang),
     [awards, awardsError] = await hooddb.getAwards(),
@@ -31,14 +31,7 @@ export const loader = async ({ request, params }: LoaderFunctionArgs) => {
   });
 };
 
-// @ts-expect-error TypeScript Analyzer is wrong
-export function meta({ data }: typeof loader) {
-  if (!data) return [{ title: "Law Firm" }];
-
-  const { title, description } = data.metaTags;
-
-  return [{ title }, { name: "description", content: description }];
-}
+export const meta = createMeta;
 
 export default function Home() {
   return (

@@ -1,5 +1,5 @@
-import { sqliteTable, text, integer } from "drizzle-orm/sqlite-core";
 import { relations } from "drizzle-orm";
+import { integer, sqliteTable, text, uniqueIndex } from "drizzle-orm/sqlite-core";
 
 export const blogCategories = sqliteTable("blog_categories", {
   id: integer("id").primaryKey({ autoIncrement: true }),
@@ -49,30 +49,38 @@ export const careers = sqliteTable("careers", {
   notes: text("notes").notNull(),
 });
 
-export const stats = sqliteTable("stats", {
-  id: integer("id").primaryKey({ autoIncrement: true }),
-  label: text("label").notNull().unique(),
-  icon: text("icon").notNull(),
-  stat: integer("stat").notNull(),
-  prefix: text("prefix"),
-  suffix: text("suffix"),
-  lang: text("lang").notNull().default("en"),
-});
+export const stats = sqliteTable(
+  "stats",
+  {
+    id: integer("id").primaryKey({ autoIncrement: true }),
+    label: text("label").notNull(),
+    icon: text("icon").notNull(),
+    stat: integer("stat").notNull(),
+    prefix: text("prefix"),
+    suffix: text("suffix"),
+    lang: text("lang").notNull().default("en"),
+  },
+  (table) => [uniqueIndex("stats_label_lang_unique").on(table.label, table.lang)],
+);
 
-export const services = sqliteTable("services", {
-  id: integer("id").primaryKey({ autoIncrement: true }),
-  image: text("image").notNull(),
-  icon: text("icon").notNull(),
-  label: text("label").notNull().unique(),
-  overview: text("overview").notNull(),
-  description: text("description").notNull(),
-  features: text("features").notNull(),
-  process: text("process").notNull(),
-  reasons: text("reasons").notNull(),
-  faq: text("faq").notNull(),
-  slug: text("slug").notNull(),
-  lang: text("lang").notNull().default("en"),
-});
+export const services = sqliteTable(
+  "services",
+  {
+    id: integer("id").primaryKey({ autoIncrement: true }),
+    image: text("image").notNull(),
+    icon: text("icon").notNull(),
+    label: text("label").notNull(),
+    overview: text("overview").notNull(),
+    description: text("description").notNull(),
+    features: text("features").notNull(),
+    process: text("process").notNull(),
+    reasons: text("reasons").notNull(),
+    faq: text("faq").notNull(),
+    slug: text("slug").notNull(),
+    lang: text("lang").notNull().default("en"),
+  },
+  (table) => [uniqueIndex("services_label_lang_unique").on(table.label, table.lang)],
+);
 
 export const team = sqliteTable("team", {
   id: integer("id").primaryKey({ autoIncrement: true }),
@@ -91,12 +99,9 @@ export const testimonials = sqliteTable("testimonials", {
   lang: text("lang").notNull().default("en"),
 });
 
-export const blogCategoriesRelations = relations(
-  blogCategories,
-  ({ many }) => ({
-    articles: many(articles),
-  }),
-);
+export const blogCategoriesRelations = relations(blogCategories, ({ many }) => ({
+  articles: many(articles),
+}));
 
 export const articlesRelations = relations(articles, ({ one }) => ({
   categoryDetails: one(blogCategories, {

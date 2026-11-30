@@ -5,7 +5,11 @@ export default function getOpportunities(opportunities: number, lang: Locale) {
         return `فرصة واحدة`;
       } else if (opportunities === 2) {
         return `فرصتان`;
-      } else if (opportunities > 2 && opportunities < 11) {
+      } else if (
+        // Stryker disable next-line EqualityOperator: opportunities === 2 is handled above
+        opportunities > 2 &&
+        opportunities < 11
+      ) {
         return `${opportunities} فرص`;
       } else {
         return `${opportunities} فرصة`;

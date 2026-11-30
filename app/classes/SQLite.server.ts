@@ -1,14 +1,5 @@
-"use server";
-
-import {
-  and,
-  count,
-  desc,
-  eq,
-  gt,
-  lt,
-  type InferSelectModel,
-} from "drizzle-orm";
+import { and, asc, count, desc, eq, gt, type InferSelectModel, isNull, lt, or } from "drizzle-orm";
+import { DEFAULT_BLOG_CATEGORY } from "~/constants";
 import { db } from "~/databases/config.server";
 import {
   articles,
@@ -21,7 +12,33 @@ import {
   team,
   testimonials,
 } from "~/databases/schema";
-import type { HoodDatabase, ArticleWithCategory } from "./type";
+import type { ArticleWithCategory, HoodDatabase } from "./type";
+
+/** The default feed includes uncategorized articles; specific feeds do not. */
+function categoryFilter(category: number) {
+  return category === Number(DEFAULT_BLOG_CATEGORY)
+    ? or(eq(articles.category, category), isNull(articles.category))
+    : eq(articles.category, category);
+}
+
+async function findAdjacentArticle(lang: Locale, time: number, previous: boolean) {
+  let article: InferSelectModel<typeof articles> | undefined,
+    error = false;
+
+  try {
+    article = await db.query.articles.findFirst({
+      where: and(
+        eq(articles.lang, lang || "ar"),
+        previous ? lt(articles.createdAt, time) : gt(articles.createdAt, time),
+      ),
+      orderBy: [previous ? desc(articles.createdAt) : asc(articles.createdAt)],
+    });
+  } catch {
+    error = true;
+  }
+
+  return [article, error] as const;
+}
 
 export default class SQLite implements HoodDatabase {
   async getStats(lang: Locale) {
@@ -103,10 +120,7 @@ export default class SQLite implements HoodDatabase {
 
     try {
       service = await db.query.services.findFirst({
-        where: and(
-          eq(services.slug, slug || ""),
-          eq(services.lang, lang || "en"),
-        ),
+        where: and(eq(services.slug, slug || ""), eq(services.lang, lang || "en")),
       });
     } catch (_) {
       error = true;
@@ -116,51 +130,70 @@ export default class SQLite implements HoodDatabase {
   }
 
   async getCareersCount(lang: Locale) {
-    const [{ value }] = await db
-      .select({ value: count() })
-      .from(careers)
-      .where(eq(careers.lang, lang));
+    try {
+      const [{ value }] = await db
+        .select({ value: count() })
+        .from(careers)
+        .where(eq(careers.lang, lang));
 
-    return value;
+      return [value, false] as const;
+    } catch {
+      return [0, true] as const;
+    }
   }
 
   async getCareers(lang: Locale, limit: number, offset: number) {
-    return await db.query.careers.findMany({
-      where: eq(careers.lang, lang),
-      limit,
-      offset,
-      orderBy: [desc(careers.id)],
-    });
+    try {
+      const result = await db.query.careers.findMany({
+        where: eq(careers.lang, lang),
+        limit,
+        offset,
+        orderBy: [desc(careers.id)],
+      });
+
+      return [result, false] as const;
+    } catch {
+      return [[], true] as readonly [Array<InferSelectModel<typeof careers>>, boolean];
+    }
   }
 
-  async getArticleCategories(lang: Locale) {
-    return await db.select().from(blogCategories);
+  async getArticleCategories(_lang: Locale) {
+    try {
+      return [await db.select().from(blogCategories), false] as const;
+    } catch {
+      return [[], true] as readonly [Array<InferSelectModel<typeof blogCategories>>, boolean];
+    }
   }
 
   async getArticleCount(lang: Locale, category: number) {
-    const [{ value }] = await db
-      .select({ value: count() })
-      .from(articles)
-      .where(and(eq(articles.lang, lang), eq(articles.category, category)));
+    try {
+      const [{ value }] = await db
+        .select({ value: count() })
+        .from(articles)
+        .where(and(eq(articles.lang, lang), categoryFilter(category)));
 
-    return value || 0;
+      return [value || 0, false] as const;
+    } catch {
+      return [0, true] as const;
+    }
   }
 
-  async getArticles(
-    lang: Locale,
-    category: number,
-    limit: number,
-    offset: number,
-  ) {
-    return await db.query.articles.findMany({
-      where: and(eq(articles.lang, lang), eq(articles.category, category)),
-      with: {
-        categoryDetails: true,
-      },
-      orderBy: [desc(articles.createdAt)],
-      limit,
-      offset,
-    });
+  async getArticles(lang: Locale, category: number, limit: number, offset: number) {
+    try {
+      const result = await db.query.articles.findMany({
+        where: and(eq(articles.lang, lang), categoryFilter(category)),
+        with: {
+          categoryDetails: true,
+        },
+        orderBy: [desc(articles.createdAt)],
+        limit,
+        offset,
+      });
+
+      return [result, false] as const;
+    } catch {
+      return [[], true] as readonly [Array<ArticleWithCategory>, boolean];
+    }
   }
 
   async getArticle(lang: Locale, slug: string) {
@@ -169,10 +202,7 @@ export default class SQLite implements HoodDatabase {
 
     try {
       article = await db.query.articles.findFirst({
-        where: and(
-          eq(articles.slug, slug || ""),
-          eq(articles.lang, lang || "ar"),
-        ),
+        where: and(eq(articles.slug, slug || ""), eq(articles.lang, lang || "ar")),
         with: {
           categoryDetails: true,
         },
@@ -185,45 +215,20 @@ export default class SQLite implements HoodDatabase {
   }
 
   async getPrevArticle(lang: Locale, time: number) {
-    let article: InferSelectModel<typeof articles> | undefined,
-      error = false;
-
-    try {
-      article = await db.query.articles.findFirst({
-        where: and(
-          eq(articles.lang, lang || "ar"),
-          lt(articles.createdAt, time),
-        ),
-        orderBy: [desc(articles.createdAt)],
-      });
-    } catch (_) {
-      error = true;
-    }
-
-    return [article, error] as const;
+    return findAdjacentArticle(lang, time, true);
   }
 
   async getNextArticle(lang: Locale, time: number) {
-    let article: InferSelectModel<typeof articles> | undefined,
-      error = false;
-
-    try {
-      article = await db.query.articles.findFirst({
-        where: and(
-          eq(articles.lang, lang || "ar"),
-          gt(articles.createdAt, time),
-        ),
-        orderBy: [desc(articles.createdAt)],
-      });
-    } catch (_) {
-      error = true;
-    }
-
-    return [article, error] as const;
+    return findAdjacentArticle(lang, time, false);
   }
 
   async updateArticleViews(id: number, views: number) {
-    await db.update(articles).set({ views: views }).where(eq(articles.id, id));
+    try {
+      await db.update(articles).set({ views: views }).where(eq(articles.id, id));
+      return false;
+    } catch {
+      return true;
+    }
   }
 
   async getLegal(lang: Locale, slug: string) {
