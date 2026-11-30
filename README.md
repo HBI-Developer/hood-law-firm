@@ -98,7 +98,7 @@ Developed with a server-rendered (SSR) architecture, the portal guarantees stell
 
 - **Email Deliverability**: [@getbrevo/brevo](https://www.brevo.com/) (Transactional API integration).
 - **Human Verification**: [Google reCAPTCHA v3](https://developers.google.com/recaptcha) protection.
-- **Maps & Geospatial**: [Leaflet](https://leafletjs.com/) and [React Leaflet](https://react-leaflet.js.org/).
+- **Maps & Geospatial**: Google Maps embed iframe.
 
 ---
 
@@ -180,8 +180,8 @@ RECAPTCHA_SECRET_KEY=6Lxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx  # Secret API k
 
 ### 📋 Prerequisites
 
-- **Node.js**: `v20.x` or newer.
-- **Package Manager**: `pnpm` (recommended) or `npm`.
+- **Node.js**: `v24.x` LTS (`v22.22+` minimum).
+- **Package Manager**: `pnpm` (lockfile is `pnpm-lock.yaml`).
 
 ### 🔧 1. Clone & Install Dependencies
 
@@ -223,6 +223,37 @@ pnpm start
 ```
 
 By default, the server listens on [http://localhost:3000](http://localhost:3000).
+
+---
+
+## 🧪 Testing
+
+Unit tests use **Vitest** (jsdom + Testing Library). Mutation tests use **StrykerJS** with the
+Vitest runner. Both toolchains are pinned in `package.json`; Stryker 10.1.1 is required because
+older runners silently skip tests on Vitest 5.
+
+```bash
+# Unit tests
+pnpm test               # single run
+pnpm test:watch         # watch mode
+pnpm test:coverage      # v8 coverage → coverage/
+
+# Mutation tests → reports/mutation/mutation.html + mutation.json
+pnpm test:mutation
+pnpm exec stryker run --mutate app/utils/getDirection.ts   # one file
+pnpm exec stryker run --force                              # ignore incremental cache
+```
+
+Mutation scope is limited to application logic (utils, hooks, Redux slices, server actions and
+the submission service). Data-heavy `SQLite.server.ts`, UI-only components and Playwright specs
+are outside the mutation target. `thresholds` in `stryker.config.json` are `break: 85`,
+`low: 90`, `high: 95`. The CI workflow runs coverage on every PR and mutation tests nightly or on
+demand, uploading both reports as artifacts.
+
+> Note: TypeScript 7 removed `ts.parseConfigFileTextToJson`, which Stryker uses to rewrite tsconfig
+> paths in its sandbox. `tsconfigFile` points at a non-existent file so Stryker skips that
+> preprocessor; Vitest still resolves `~/*` aliases from the real `tsconfig.json` copied into the
+> sandbox.
 
 ---
 
