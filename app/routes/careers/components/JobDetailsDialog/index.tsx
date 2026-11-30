@@ -1,10 +1,10 @@
-import { useState, useEffect } from "react";
-import { useTranslation } from "react-i18next";
 import { Icon } from "@iconify/react";
-import JobDetailsView from "../JobDetailsView";
-import ApplicationFormView from "../ApplicationFormView";
-import { RecaptchaManager } from "~/components";
+import { useEffect, useRef, useState } from "react";
+import { useTranslation } from "react-i18next";
 import { Toaster } from "sonner";
+import { RecaptchaManager } from "~/components";
+import ApplicationFormView from "../ApplicationFormView";
+import JobDetailsView from "../JobDetailsView";
 
 interface JobDetailsDialogProps {
   job: Job | null;
@@ -12,15 +12,15 @@ interface JobDetailsDialogProps {
   onClose: () => void;
 }
 
-export default function JobDetailsDialog({
-  job,
-  isOpen,
-  onClose,
-}: JobDetailsDialogProps) {
-  if (!job) return null;
+export default function JobDetailsDialog({ job, isOpen, onClose }: JobDetailsDialogProps) {
   const { t, i18n } = useTranslation(),
     [view, setView] = useState<"details" | "form">("details"),
-    [isVisible, setIsVisible] = useState(false);
+    [isVisible, setIsVisible] = useState(false),
+    panelRef = useRef<HTMLDivElement>(null),
+    previouslyFocused = useRef<HTMLElement | null>(null),
+    onCloseRef = useRef(onClose);
+
+  onCloseRef.current = onClose;
 
   useEffect(() => {
     if (isOpen) {
@@ -33,17 +33,76 @@ export default function JobDetailsDialog({
     }
   }, [isOpen]);
 
-  if (!isOpen && !isVisible) return null;
+  // The dialog owns scroll locking while open; image loading must not unlock it.
+  useEffect(() => {
+    if (!isOpen) return;
+    const previous = document.documentElement.style.overflowY;
+    document.documentElement.style.overflowY = "hidden";
+
+    return () => {
+      document.documentElement.style.overflowY = previous;
+    };
+  }, [isOpen]);
+
+  // Keep keyboard focus inside the dialog and restore it to the trigger on close.
+  useEffect(() => {
+    if (!isOpen) return;
+    previouslyFocused.current = document.activeElement as HTMLElement | null;
+
+    const focusable = () =>
+      Array.from(
+        panelRef.current?.querySelectorAll<HTMLElement>(
+          'button:not([disabled]), [href], input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])',
+        ) ?? [],
+      );
+
+    const frame = requestAnimationFrame(() => focusable()[0]?.focus());
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.key === "Escape") {
+        event.preventDefault();
+        onCloseRef.current();
+        return;
+      }
+      if (event.key !== "Tab") return;
+      const items = focusable();
+      if (!items.length) return;
+      const first = items[0],
+        last = items[items.length - 1];
+      if (event.shiftKey && document.activeElement === first) {
+        event.preventDefault();
+        last.focus();
+      } else if (!event.shiftKey && document.activeElement === last) {
+        event.preventDefault();
+        first.focus();
+      }
+    };
+
+    document.addEventListener("keydown", onKeyDown);
+
+    return () => {
+      cancelAnimationFrame(frame);
+      document.removeEventListener("keydown", onKeyDown);
+      previouslyFocused.current?.focus();
+    };
+  }, [isOpen]);
+
+  if (!job || (!isOpen && !isVisible)) return null;
 
   return (
     <div
       className={`fixed inset-0 z-50 flex items-center justify-center p-4 sm:p-6 transition-opacity duration-300 ${isOpen ? "opacity-100" : "opacity-0"}`}
     >
-      <div
-        className="absolute inset-0 bg-secondary/80 backdrop-blur-sm"
+      <button
+        type="button"
+        aria-label={t("close") || "Close"}
+        className="absolute inset-0 bg-secondary/80 backdrop-blur-sm cursor-default"
         onClick={onClose}
       />
       <div
+        ref={panelRef}
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="job-dialog-title"
         className={`
           relative w-full max-w-4xl h-[90vh] flex flex-col
           bg-white rounded-sm shadow-2xl overflow-hidden
@@ -53,18 +112,17 @@ export default function JobDetailsDialog({
       >
         <div className="flex items-center justify-between p-6 border-b border-secondary/10 bg-white sticky top-0 z-10 shrink-0">
           <div>
-            <h2 className="text-2xl font-bold text-secondary font-primary">
-              {view === "details"
-                ? job.title
-                : t("careers.jobApplication") || "نموذج التقديم"}
+            <h2 id="job-dialog-title" className="text-2xl font-bold text-secondary font-primary">
+              {view === "details" ? job.title : t("careers.jobApplication") || "نموذج التقديم"}
             </h2>
             {view === "form" && (
-              <p className="text-sm text-secondary/60 mt-1 font-secondary">
+              <p className="text-sm text-secondary/75 mt-1 font-secondary">
                 {t("careers.applyingFor") || "التقديم لوظيفة"}: {job.title}
               </p>
             )}
           </div>
           <button
+            type="button"
             onClick={onClose}
             className="p-2 text-secondary/50 hover:text-secondary rounded-full hover:bg-secondary/5 transition-colors"
           >
@@ -91,6 +149,7 @@ export default function JobDetailsDialog({
         {view === "details" && (
           <div className="shrink-0 p-4 border-t border-secondary/10 bg-white flex justify-end">
             <button
+              type="button"
               onClick={() => setView("form")}
               className="px-8 py-3 bg-secondary hover:bg-side-2 text-white font-bold rounded-sm shadow-lg hover:shadow-xl transition-all duration-200 w-full md:w-auto font-secondary text-lg"
             >

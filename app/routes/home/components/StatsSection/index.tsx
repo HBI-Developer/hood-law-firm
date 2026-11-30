@@ -1,9 +1,9 @@
+import type { InferSelectModel } from "drizzle-orm";
+import { useTranslation } from "react-i18next";
 import { useFetcher, useLoaderData } from "react-router";
 import { DataEmptyState, DataErrorState } from "~/components";
-import { useTranslation } from "react-i18next";
-import StatCard from "../StatCard";
-import type { InferSelectModel } from "drizzle-orm";
 import type { stats } from "~/databases/schema";
+import StatCard from "../StatCard";
 
 export default function StatsSection() {
   const { t } = useTranslation(),
@@ -20,16 +20,9 @@ export default function StatsSection() {
     <section className="py-24 bg-primary">
       <div className="container mx-auto px-6">
         {hasError ? (
-          <DataErrorState
-            onRetry={handleRetry}
-            className="bg-white/10"
-            loading={isLoading}
-          />
+          <DataErrorState onRetry={handleRetry} className="bg-white/10" loading={isLoading} />
         ) : statsList.length === 0 ? (
-          <DataEmptyState
-            message={t("errors.no_data_stats")}
-            className="bg-white/5"
-          />
+          <DataEmptyState message={t("errors.no_data_stats")} className="bg-white/5" />
         ) : (
           <div className="grid grid-cols-1 md:grid-cols-3 gap-8">
             {statsList.map((stat: InferSelectModel<typeof stats>) => (

@@ -1,7 +1,8 @@
-import InfoItem from "../InfoItem";
 import { Icon } from "@iconify/react";
-import getOpportunities from "../../functions/getOpportunities";
+import type { i18n as I18nInstance, TFunction } from "i18next";
 import { JOB_TYPES } from "~/constants";
+import getOpportunities from "../../functions/getOpportunities";
+import InfoItem from "../InfoItem";
 
 export default function JobDetailsView({
   job,
@@ -9,8 +10,8 @@ export default function JobDetailsView({
   i18n,
 }: {
   job: Job;
-  t: any;
-  i18n: any;
+  t: TFunction;
+  i18n: I18nInstance;
 }) {
   const parseJSON = (str: string) => {
       try {
@@ -36,7 +37,7 @@ export default function JobDetailsView({
       <div className="grid grid-cols-1 md:grid-cols-2 gap-4 rtl:text-right">
         <InfoItem
           label={t("careers.opportunities") || "الفرص المتوفرة"}
-          value={getOpportunities(job.opportunities, i18n.language)}
+          value={getOpportunities(job.opportunities, i18n.language as Locale)}
           icon={<Icon icon="heroicons:user-group" className="w-5 h-5" />}
         />
         <InfoItem
@@ -71,6 +72,7 @@ export default function JobDetailsView({
         </h3>
         <ul className="list-disc list-inside space-y-2 text-secondary/80 font-secondary text-lg">
           {duties.map((duty: string, idx: number) => (
+            // biome-ignore lint/suspicious/noArrayIndexKey: static list, never reordered
             <li key={idx}>{duty}</li>
           ))}
         </ul>
@@ -82,6 +84,7 @@ export default function JobDetailsView({
         </h3>
         <ul className="list-disc list-inside space-y-2 text-secondary/80 font-secondary text-lg">
           {requirements.map((req: string, idx: number) => (
+            // biome-ignore lint/suspicious/noArrayIndexKey: static text list, never reordered
             <li key={idx}>{req}</li>
           ))}
         </ul>
@@ -93,6 +96,7 @@ export default function JobDetailsView({
         </h3>
         <ul className="list-disc list-inside space-y-2 text-secondary/80 font-secondary text-lg">
           {expectations.map((exp: string, idx: number) => (
+            // biome-ignore lint/suspicious/noArrayIndexKey: static text list, never reordered
             <li key={idx}>{exp}</li>
           ))}
         </ul>
@@ -104,6 +108,7 @@ export default function JobDetailsView({
           </h3>
           <ul className="list-disc list-inside space-y-2 text-secondary/80 font-secondary text-lg">
             {notes.map((note: string, idx: number) => (
+              // biome-ignore lint/suspicious/noArrayIndexKey: static text list, never reordered
               <li key={idx}>{note}</li>
             ))}
           </ul>

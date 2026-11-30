@@ -1,14 +1,8 @@
 import { useEffect, useRef } from "react";
-import { useDispatch, useSelector } from "react-redux";
+import { useDispatch } from "react-redux";
 import { useLocation, useNavigation } from "react-router";
 import useImagesTracker from "~/hooks/useImagesTracker";
-import type { RootState } from "~/store";
-import {
-  isHiddenOverflow,
-  isLoaded,
-  isLoading,
-  isVisibleOverflow,
-} from "~/store/slices/loading";
+import { isLoaded, isLoading } from "~/store/slices/loading";
 
 interface Props {
   className?: string;
@@ -19,52 +13,28 @@ export default function ImagesLoadMonitor({ className, children }: Props) {
   const dispatch = useDispatch(),
     navigation = useNavigation(),
     location = useLocation(),
-    locale = useSelector((state: RootState) => state.language.locale),
+    pathname = location.pathname,
     lastPath = useRef(""),
-    overflow = useSelector((state: RootState) => state.loading.hiddenOverflow),
-    { tracker, isLoaded: isImagesLoaded, repeating } = useImagesTracker();
+    { tracker, isLoaded: areImagesLoaded } = useImagesTracker();
 
+  // biome-ignore lint/correctness/useExhaustiveDependencies: remember the initial path only; later changes are handled by the navigation effect
   useEffect(() => {
-    if (location) {
-      lastPath.current = location.pathname;
-    }
+    lastPath.current = pathname;
   }, []);
 
   useEffect(() => {
-    repeating();
-  }, [locale]);
-
-  useEffect(() => {
-    if (
-      navigation.state === "loading" ||
-      (location && location.pathname !== lastPath.current)
-    ) {
+    if (navigation.state === "loading" || (pathname && pathname !== lastPath.current)) {
       dispatch(isLoading());
-      dispatch(isHiddenOverflow());
-      lastPath.current = location.pathname;
+      lastPath.current = pathname;
     }
-
-    if (navigation.state === "idle") {
-      repeating();
-    }
-  }, [navigation.state, location.pathname]);
+  }, [navigation.state, pathname, dispatch]);
 
   useEffect(() => {
-    if (overflow) {
-      document.documentElement.style.overflowY = "hidden";
-    } else {
-      document.documentElement.style.overflowY = "auto";
-    }
-  }, [overflow]);
+    if (!areImagesLoaded) return;
+    const timer = setTimeout(() => dispatch(isLoaded()), 500);
 
-  useEffect(() => {
-    if (isImagesLoaded) {
-      setTimeout(() => {
-        dispatch(isLoaded());
-        dispatch(isVisibleOverflow());
-      }, 500);
-    }
-  }, [isImagesLoaded]);
+    return () => clearTimeout(timer);
+  }, [areImagesLoaded, dispatch]);
 
   return (
     <div className={className} ref={tracker}>

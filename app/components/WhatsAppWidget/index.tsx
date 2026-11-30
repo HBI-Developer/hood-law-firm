@@ -1,6 +1,5 @@
 import { Icon } from "@iconify/react";
 import { useState } from "react";
-import { useTranslation } from "react-i18next";
 import {
   Button,
   Dialog,
@@ -10,6 +9,7 @@ import {
   ModalOverlay,
   TextArea,
 } from "react-aria-components";
+import { useTranslation } from "react-i18next";
 import { PHONE_NUMBER } from "~/constants";
 
 export default function WhatsAppWidget() {
@@ -20,7 +20,10 @@ export default function WhatsAppWidget() {
   return (
     <div className="fixed bottom-6 left-6 z-50 flex flex-col items-end gap-4 pointer-events-none">
       <DialogTrigger>
-        <Button className="pointer-events-auto w-14 h-14 bg-green-500 text-white rounded-full flex items-center justify-center shadow-2xl hover:bg-green-600 hover:scale-110 transition-all duration-300 group outline-none focus:ring-4 focus:ring-green-400/50">
+        <Button
+          aria-label={t("whatsapp.title")}
+          className="pointer-events-auto w-14 h-14 bg-green-500 text-white rounded-full flex items-center justify-center shadow-2xl hover:bg-green-600 hover:scale-110 transition-all duration-300 group outline-none focus:ring-4 focus:ring-green-400/50"
+        >
           <Icon icon="logos:whatsapp-icon" className="w-8 h-8" />
           <span className="absolute -top-12 left-0 bg-white text-stone-800 px-3 py-1.5 rounded-xl text-sm font-bold shadow-xl opacity-0 scale-90 group-hover:opacity-100 group-hover:scale-100 transition-all whitespace-nowrap border border-stone-100 pointer-events-none">
             {t("whatsapp.title")}
@@ -35,21 +38,13 @@ export default function WhatsAppWidget() {
                   <div className="bg-green-600 p-6 text-white flex items-center justify-between">
                     <div className="flex items-center gap-3">
                       <div className="p-2 bg-white/20 rounded-full">
-                        <Icon
-                          icon="logos:whatsapp-icon"
-                          className="w-6 h-6 brightness-0 invert"
-                        />
+                        <Icon icon="logos:whatsapp-icon" className="w-6 h-6 brightness-0 invert" />
                       </div>
                       <div>
-                        <Heading
-                          slot="title"
-                          className="text-xl font-bold font-primary"
-                        >
+                        <Heading slot="title" className="text-xl font-bold font-primary">
                           {t("whatsapp.title")}
                         </Heading>
-                        <p className="text-sm opacity-80 font-secondary">
-                          {t("whatsapp.online")}
-                        </p>
+                        <p className="text-sm opacity-80 font-secondary">{t("whatsapp.online")}</p>
                       </div>
                     </div>
                     <Button
@@ -67,6 +62,8 @@ export default function WhatsAppWidget() {
                           src={`https://api.qrserver.com/v1/create-qr-code/?size=150x150&data=https://wa.me/${PHONE_NUMBER.replaceAll(" ", "")}`}
                           alt="WhatsApp QR Code"
                           className="w-36 h-36"
+                          loading="lazy"
+                          decoding="async"
                         />
                       </div>
                       <div className="text-center">

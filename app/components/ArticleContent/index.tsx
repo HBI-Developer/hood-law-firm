@@ -1,16 +1,46 @@
-export default function ArticleContent({
-  contentJson,
-}: {
-  contentJson: string;
-}) {
-  try {
-    const doc = JSON.parse(contentJson);
+import type { ArticleDocument, ArticleMark, ArticleNode } from "~/types";
 
-    if (!doc || doc.type !== "doc" || !Array.isArray(doc.content)) {
+/** Darken author-supplied inline colors that would fail contrast on white. */
+function readableInlineColor(color: string): string {
+  const match = /^#([0-9a-f]{6})$/i.exec(color.trim());
+  if (!match) return color;
+
+  let [r, g, b] = [0, 2, 4].map((index) => parseInt(match[1].slice(index, index + 2), 16));
+  const ratio = () => {
+    const luminance = [r, g, b]
+      .map((value) => {
+        const channel = value / 255;
+        return channel <= 0.03928 ? channel / 12.92 : ((channel + 0.055) / 1.055) ** 2.4;
+      })
+      .reduce((total, value, index) => total + value * [0.2126, 0.7152, 0.0722][index], 0);
+    return 1.05 / (luminance + 0.05);
+  };
+
+  let attempts = 0;
+  while (ratio() < 4.5 && attempts++ < 20) {
+    r = Math.floor(r * 0.9);
+    g = Math.floor(g * 0.9);
+    b = Math.floor(b * 0.9);
+  }
+
+  return `#${[r, g, b].map((value) => value.toString(16).padStart(2, "0")).join("")}`;
+}
+
+export default function ArticleContent({ contentJson }: { contentJson: string }) {
+  try {
+    const doc = JSON.parse(contentJson) as ArticleDocument;
+
+    if (doc?.type !== "doc" || !Array.isArray(doc.content)) {
       return <div className="prose max-w-none">{contentJson}</div>;
     }
 
-    const renderMarks = (text: string, marks: any[] = []): React.ReactNode => {
+    // The page already owns the h1; shift article headings to start at h2.
+    const contentLevels = doc.content
+      .filter((node) => node.type === "heading")
+      .map((node) => node.attrs?.level ?? 1);
+    const firstContentLevel = contentLevels.length ? Math.min(...contentLevels) : 1;
+
+    const renderMarks = (text: string, marks: ArticleMark[] = []): React.ReactNode => {
       if (!marks || marks.length === 0) return text;
 
       let result: React.ReactNode = text;
@@ -32,10 +62,7 @@ export default function ArticleContent({
             break;
           case "code":
             result = (
-              <code
-                key={key}
-                className="bg-gray-100 px-1.5 py-0.5 rounded text-sm font-mono"
-              >
+              <code key={key} className="bg-gray-100 px-1.5 py-0.5 rounded text-sm font-mono">
                 {result}
               </code>
             );
@@ -52,10 +79,10 @@ export default function ArticleContent({
               </a>
             );
             break;
-          case "textStyle":
+          case "textStyle": {
             const style: React.CSSProperties = {};
             if (mark.attrs?.color) {
-              style.color = mark.attrs.color;
+              style.color = readableInlineColor(mark.attrs.color);
             }
             if (mark.attrs?.fontSize) {
               style.fontSize = mark.attrs.fontSize;
@@ -66,6 +93,7 @@ export default function ArticleContent({
               </span>
             );
             break;
+          }
           case "highlight":
             result = (
               <mark
@@ -84,26 +112,21 @@ export default function ArticleContent({
       return result;
     };
 
-    const renderNode = (node: any, index: number): React.ReactNode => {
+    const renderNode = (node: ArticleNode, index: number): React.ReactNode => {
       const key = `node-${index}`;
 
       switch (node.type) {
-        case "paragraph":
+        case "paragraph": {
           const textAlign = node.attrs?.textAlign || "left";
           return (
-            <p
-              key={key}
-              className="mb-4 text-gray-800 leading-relaxed"
-              style={{ textAlign }}
-            >
-              {node.content?.map((c: any, i: number) => renderNode(c, i)) || (
-                <br />
-              )}
+            <p key={key} className="mb-4 text-gray-800 leading-relaxed" style={{ textAlign }}>
+              {node.content?.map((c, i) => renderNode(c, i)) || <br />}
             </p>
           );
+        }
 
-        case "heading":
-          const level = node.attrs?.level || 1,
+        case "heading": {
+          const level = Math.min(6, Math.max(2, (node.attrs?.level || 1) - firstContentLevel + 2)),
             Tag = `h${level}` as keyof React.JSX.IntrinsicElements,
             headingClasses = {
               h1: "text-3xl font-bold mb-6 mt-8 text-secondary",
@@ -116,28 +139,24 @@ export default function ArticleContent({
           return (
             <Tag
               key={key}
-              className={
-                headingClasses[Tag as keyof typeof headingClasses] || ""
-              }
+              className={headingClasses[Tag as keyof typeof headingClasses] || ""}
               style={{ textAlign: node.attrs?.textAlign || "left" }}
             >
-              {node.content?.map((c: any, i: number) => renderNode(c, i))}
+              {node.content?.map((c, i) => renderNode(c, i))}
             </Tag>
           );
+        }
 
         case "text":
-          return renderMarks(node.text, node.marks);
+          return renderMarks(node.text ?? "", node.marks);
 
         case "hardBreak":
           return <br key={key} />;
 
         case "bulletList":
           return (
-            <ul
-              key={key}
-              className="list-disc ms-6 mb-4 space-y-1 text-gray-800"
-            >
-              {node.content?.map((c: any, i: number) => renderNode(c, i))}
+            <ul key={key} className="list-disc ms-6 mb-4 space-y-1 text-gray-800">
+              {node.content?.map((c, i) => renderNode(c, i))}
             </ul>
           );
 
@@ -148,14 +167,14 @@ export default function ArticleContent({
               className="list-decimal ms-6 mb-4 space-y-1 text-gray-800"
               start={node.attrs?.start || 1}
             >
-              {node.content?.map((c: any, i: number) => renderNode(c, i))}
+              {node.content?.map((c, i) => renderNode(c, i))}
             </ol>
           );
 
         case "listItem":
           return (
             <li key={key} className="mb-1">
-              {node.content?.map((c: any, i: number) => renderNode(c, i))}
+              {node.content?.map((c, i) => renderNode(c, i))}
             </li>
           );
 
@@ -165,7 +184,7 @@ export default function ArticleContent({
               key={key}
               className="border-s-4 border-side-2 ps-4 py-2 mb-4 italic text-gray-700 bg-gray-50"
             >
-              {node.content?.map((c: any, i: number) => renderNode(c, i))}
+              {node.content?.map((c, i) => renderNode(c, i))}
             </blockquote>
           );
 
@@ -176,7 +195,7 @@ export default function ArticleContent({
               className="bg-gray-900 text-gray-100 p-4 rounded-lg mb-4 overflow-x-auto"
             >
               <code className="font-mono text-sm">
-                {node.content?.map((c: any) => c.text).join("") || ""}
+                {node.content?.map((c) => c.text).join("") || ""}
               </code>
             </pre>
           );
@@ -192,6 +211,8 @@ export default function ArticleContent({
               alt={node.attrs?.alt || ""}
               title={node.attrs?.title}
               className="max-w-full h-auto rounded-lg my-6"
+              loading="lazy"
+              decoding="async"
             />
           );
 
@@ -202,7 +223,7 @@ export default function ArticleContent({
 
     return (
       <div className="prose prose-lg max-w-none">
-        {doc.content.map((node: any, i: number) => renderNode(node, i))}
+        {doc.content.map((node, i) => renderNode(node, i))}
       </div>
     );
   } catch (e) {

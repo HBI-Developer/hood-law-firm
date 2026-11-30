@@ -1,5 +1,5 @@
-import { useTranslation } from "react-i18next";
 import { useEffect, useRef } from "react";
+import { useTranslation } from "react-i18next";
 
 export default function AboutHero() {
   const { t, i18n } = useTranslation(),
@@ -103,6 +103,8 @@ export default function AboutHero() {
                   }
                   alt="Founder"
                   className="w-full h-full object-cover object-top md:grayscale transition-all duration-1000 group-hover:grayscale-0 group-hover:scale-105"
+                  loading="lazy"
+                  decoding="async"
                 />
                 <div className="absolute inset-0 bg-linear-to-t from-secondary via-transparent to-transparent opacity-60" />
               </div>

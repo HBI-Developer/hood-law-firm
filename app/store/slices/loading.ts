@@ -2,10 +2,9 @@ import { createSlice } from "@reduxjs/toolkit";
 
 interface LoadingState {
   loading: boolean;
-  hiddenOverflow: boolean;
 }
 
-const initialState: LoadingState = { loading: true, hiddenOverflow: true },
+const initialState: LoadingState = { loading: true },
   LoadingSlice = createSlice({
     name: "loading",
     initialState,
@@ -13,18 +12,11 @@ const initialState: LoadingState = { loading: true, hiddenOverflow: true },
       isLoading: (state) => {
         state.loading = true;
       },
-      isHiddenOverflow: (state) => {
-        state.hiddenOverflow = true;
-      },
       isLoaded: (state) => {
         state.loading = false;
-      },
-      isVisibleOverflow: (state) => {
-        state.hiddenOverflow = false;
       },
     },
   });
 
-export const { isLoading, isLoaded, isHiddenOverflow, isVisibleOverflow } =
-  LoadingSlice.actions;
+export const { isLoading, isLoaded } = LoadingSlice.actions;
 export default LoadingSlice.reducer;

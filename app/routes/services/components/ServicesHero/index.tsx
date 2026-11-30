@@ -11,6 +11,8 @@ export default function ServicesHero() {
             src="/images/services-hero-bg.jpg"
             className="w-full h-full object-cover"
             alt="Legal Services Background"
+            fetchPriority="high"
+            decoding="async"
           />
         </div>
         <div className="absolute inset-0 bg-linear-to-b from-secondary/90 via-secondary/60 to-secondary" />

@@ -1,6 +1,6 @@
+import { Icon } from "@iconify/react";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
-import { Icon } from "@iconify/react";
 import { EMBED_MAP_LINK } from "~/constants";
 
 export default function ContactHero() {
@@ -27,7 +27,8 @@ export default function ContactHero() {
       </div>
 
       {!isUnlocked && (
-        <div
+        <button
+          type="button"
           onClick={() => setIsUnlocked(true)}
           className="absolute inset-0 z-20 cursor-pointer flex items-center justify-center bg-secondary/20 hover:bg-transparent transition-colors duration-500"
         >
@@ -39,28 +40,27 @@ export default function ContactHero() {
                   icon="solar:map-point-wave-bold-duotone"
                   className="hidden md:block w-10 h-10 animate-bounce"
                 />
-                <Icon
-                  icon="fluent-mdl2:touch"
-                  className="md:hidden w-10 h-10 animate-pulse"
-                />
+                <Icon icon="fluent-mdl2:touch" className="md:hidden w-10 h-10 animate-pulse" />
               </div>
             </div>
 
             <div className="text-center">
-              <h2 className="text-white font-primary font-bold text-2xl md:text-3xl mb-2">
+              <h1
+                id="contact-map-title"
+                className="text-white font-primary font-bold text-2xl md:text-3xl mb-2"
+              >
                 {t("contact.map.our_location") || "Find Our Office"}
-              </h2>
-              <p className="text-side-2 text-xs tracking-[0.3em] uppercase font-bold opacity-80">
-                <span className="hidden md:inline">
-                  {t("contact.map.click_to_activate")}
-                </span>
-                <span className="md:hidden">
-                  {t("contact.map.tap_to_activate")}
-                </span>
+              </h1>
+              <p
+                id="contact-map-hint"
+                className="text-side-2 text-xs tracking-[0.3em] uppercase font-bold opacity-80"
+              >
+                <span className="hidden md:inline">{t("contact.map.click_to_activate")}</span>
+                <span className="md:hidden">{t("contact.map.tap_to_activate")}</span>
               </p>
             </div>
           </div>
-        </div>
+        </button>
       )}
 
       <div

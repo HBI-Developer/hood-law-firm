@@ -22,9 +22,7 @@ export default function DataErrorState({
     >
       <div className="bg-red-500/10 p-4 rounded-full mb-4">
         <Icon
-          icon={
-            loading ? "solar:refresh-linear" : "solar:danger-triangle-bold-duotone"
-          }
+          icon={loading ? "solar:refresh-linear" : "solar:danger-triangle-bold-duotone"}
           className={`w-12 h-12 text-red-500 ${loading ? "animate-spin" : ""}`}
         />
       </div>
@@ -32,6 +30,7 @@ export default function DataErrorState({
         {loading ? t("blog.loading") : message || t("errors.error_fetching_data")}
       </p>
       <button
+        type="button"
         onClick={onRetry}
         disabled={loading}
         className="flex items-center gap-2 px-6 py-3 bg-secondary text-white rounded-xl font-bold transition-all hover:bg-secondary/90 hover:scale-105 active:scale-95 shadow-lg shadow-secondary/20 disabled:opacity-50 disabled:scale-100"

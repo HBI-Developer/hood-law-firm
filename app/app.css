@@ -1,3 +1,5 @@
+/* biome-ignore-all lint/complexity/noImportantStyles: !important overrides third-party inline styles */
+
 @import "tailwindcss";
 @import "keen-slider/keen-slider.min.css";
 
@@ -38,6 +40,8 @@
   --color-secondary: #231f20;
   --color-side-1: #002f87;
   --color-side-2: #d4af37;
+  /* Darker gold for text on light surfaces (WCAG AA contrast). */
+  --color-side-2-ink: #7a6018;
   --color-side-3: #3b3536;
 
   --font-primary: "Lora", serif;
@@ -47,8 +51,7 @@
   --animate-delay: calc(var(--animate-duration) / 2);
 
   --animate-fade-in: fade-in var(--animate-duration) ease-out;
-  --animate-fade-out: fade-in var(--animate-duration) reverse ease-out
-    var(--animate-delay);
+  --animate-fade-out: fade-in var(--animate-duration) reverse ease-out var(--animate-delay);
   --animate-slide-in-ltr: slide-in-ltr var(--animate-duration) ease-in-out;
   --animate-slide-in-rtl: slide-in-rtl var(--animate-duration) ease-in-out;
   --animate-slow-zoom: slow-zoom 20s ease-in-out infinite alternate;

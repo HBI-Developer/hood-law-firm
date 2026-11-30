@@ -12,17 +12,15 @@ export default function MapSection() {
             className={`lg:w-1/3 flex flex-col justify-center ${i18n.language === "ar" ? "text-right" : "text-left"}`}
           >
             <h2 className="text-3xl md:text-5xl font-primary font-bold text-primary mb-6">
-              {t("map.title") ||
-                (i18n.language === "ar" ? "مقرنا الرئيسي" : "Our Office")}
+              {t("map.title") || (i18n.language === "ar" ? "مقرنا الرئيسي" : "Our Office")}
             </h2>
             <div className="w-20 h-1 bg-side-2 mb-8" />
 
             <div className="space-y-8">
               <div className="group">
-                <h4 className="text-side-2 font-bold mb-2 uppercase tracking-widest text-sm">
-                  {t("map.address_label") ||
-                    (i18n.language === "ar" ? "العنوان" : "Address")}
-                </h4>
+                <h3 className="text-side-2 font-bold mb-2 uppercase tracking-widest text-sm">
+                  {t("map.address_label") || (i18n.language === "ar" ? "العنوان" : "Address")}
+                </h3>
                 <p className="text-primary/80 font-secondary text-lg leading-relaxed group-hover:text-primary transition-colors">
                   {t("footer.address_text") ||
                     (i18n.language === "ar"
@@ -32,10 +30,10 @@ export default function MapSection() {
               </div>
 
               <div className="group">
-                <h4 className="text-side-2 font-bold mb-2 uppercase tracking-widest text-sm">
+                <h3 className="text-side-2 font-bold mb-2 uppercase tracking-widest text-sm">
                   {t("map.working_hours_label") ||
                     (i18n.language === "ar" ? "ساعات العمل" : "Working Hours")}
-                </h4>
+                </h3>
                 <p className="text-primary/80 font-secondary text-lg leading-relaxed">
                   {i18n.language === "ar"
                     ? "الأحد - الخميس: 9:00 ص - 6:00 م"

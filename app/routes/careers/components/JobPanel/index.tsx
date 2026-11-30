@@ -1,9 +1,9 @@
-import { useTranslation } from "react-i18next";
 import { Icon } from "@iconify/react";
+import { useTranslation } from "react-i18next";
 import { useSelector } from "react-redux";
+import { JOB_TYPES } from "~/constants";
 import type { RootState } from "~/store";
 import getOpportunities from "../../functions/getOpportunities";
-import { JOB_TYPES } from "~/constants";
 
 interface JobPanelProps {
   job: Job;
@@ -22,10 +22,8 @@ export default function JobPanel({ job, onApply }: JobPanelProps) {
         <h3 className="text-xl font-bold text-secondary mb-2 font-primary group-hover:text-side-2 transition-colors">
           {job.title}
         </h3>
-        <p className="text-secondary/70 line-clamp-2 font-secondary text-lg">
-          {job.overview}
-        </p>
-        <div className="flex items-center gap-6 mt-3 text-secondary/60 font-secondary">
+        <p className="text-secondary/70 line-clamp-2 font-secondary text-lg">{job.overview}</p>
+        <div className="flex items-center gap-6 mt-3 text-secondary/75 font-secondary">
           <span className="flex items-center gap-2">
             <Icon icon="heroicons:briefcase" className="w-5 h-5 text-side-2" />
             {typeLabel}
@@ -37,6 +35,7 @@ export default function JobPanel({ job, onApply }: JobPanelProps) {
         </div>
       </div>
       <button
+        type="button"
         onClick={() => onApply(job)}
         className="px-8 py-2.5 bg-secondary text-white font-medium rounded-sm hover:bg-side-2 transition-colors duration-200 shrink-0 min-w-35 font-secondary text-lg"
       >

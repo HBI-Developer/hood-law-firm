@@ -1,14 +1,16 @@
 import type { InferSelectModel } from "drizzle-orm";
-import { useKeenSlider, type KeenSliderOptions } from "keen-slider/react";
+import { type KeenSliderOptions, useKeenSlider } from "keen-slider/react";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { useFetcher, useLoaderData } from "react-router";
-import type { awards } from "~/databases/schema";
 import { DataEmptyState, DataErrorState } from "~/components";
+import type { awards } from "~/databases/schema";
+import { ignorePromise } from "~/utils/promises";
 
 const SLIDE_HEIGHT = 108;
 const SLIDE_PADDING = 32;
 const FALLBACK_WIDTH = 200;
+const ANIMATION_CONFIG = { duration: 30000, easing: (t: number) => t } as const;
 
 type SlideWidthMap = Record<number, number>;
 
@@ -23,7 +25,6 @@ function preloadDimensions(src: string): Promise<{ width: number; height: number
 
 export default function AwardsSection() {
   const { t, i18n } = useTranslation(),
-    animationConfig = { duration: 30000, easing: (t: number) => t },
     loaderData = useLoaderData(),
     fetcher = useFetcher(),
     AWARDS = fetcher.data?.awards ?? loaderData.awards,
@@ -41,23 +42,26 @@ export default function AwardsSection() {
 
     let cancelled = false;
 
-    (async () => {
-      const entries = await Promise.all(
-        AWARDS.map(async (award: InferSelectModel<typeof awards>) => {
-          try {
-            const { width, height } = await preloadDimensions(award.image);
-            const slideWidth = Math.round((width / height) * SLIDE_HEIGHT) + SLIDE_PADDING;
-            return [award.id, slideWidth] as const;
-          } catch {
-            return [award.id, FALLBACK_WIDTH] as const;
-          }
-        }),
-      );
+    ignorePromise(
+      (async () => {
+        const entries = await Promise.all(
+          AWARDS.map(async (award: InferSelectModel<typeof awards>) => {
+            try {
+              const { width, height } = await preloadDimensions(award.image);
+              const slideWidth = Math.round((width / height) * SLIDE_HEIGHT) + SLIDE_PADDING;
+              return [award.id, slideWidth] as const;
+            } catch {
+              return [award.id, FALLBACK_WIDTH] as const;
+            }
+          }),
+        );
 
-      if (!cancelled) {
-        setSlideWidths(Object.fromEntries(entries));
-      }
-    })();
+        if (!cancelled) {
+          setSlideWidths(Object.fromEntries(entries));
+        }
+      })(),
+      "awards image preload",
+    );
 
     return () => {
       cancelled = true;
@@ -65,20 +69,26 @@ export default function AwardsSection() {
   }, [AWARDS]);
 
   const sliderOptions = useMemo<KeenSliderOptions>(
-    () => ({
-      loop: true,
-      renderMode: "performance",
-      drag: false,
-      rtl: i18n.language === "ar",
-      slides: {
-        perView: "auto",
-        spacing: 40,
-      },
-    }) as const,
+    () =>
+      ({
+        loop: true,
+        renderMode: "performance",
+        drag: false,
+        rtl: i18n.language === "ar",
+        slides: {
+          perView: "auto",
+          spacing: 40,
+        },
+      }) as const,
     [i18n.language],
   );
 
-  const [sliderRef, instanceRef] = useKeenSlider<HTMLDivElement>(sliderOptions);
+  const [sliderRef, instanceRef] = useKeenSlider<HTMLDivElement>(sliderOptions),
+    isAnimationPausedRef = useRef(isAnimationPaused);
+
+  useEffect(() => {
+    isAnimationPausedRef.current = isAnimationPaused;
+  }, [isAnimationPaused]);
 
   const pauseAnimation = () => {
     if (instanceRef.current?.animator) {
@@ -97,7 +107,7 @@ export default function AwardsSection() {
     animationTimeoutRef.current = setTimeout(() => {
       if (instanceRef.current) {
         const slider = instanceRef.current;
-        slider.moveToIdx(slider.track.details.abs - 5, true, animationConfig);
+        slider.moveToIdx(slider.track.details.abs - 5, true, ANIMATION_CONFIG);
       }
     }, 500);
   };
@@ -106,7 +116,7 @@ export default function AwardsSection() {
     if (slideWidths && instanceRef.current) {
       const slider = instanceRef.current;
 
-      slider.slides.forEach(slide => {
+      slider.slides.forEach((slide) => {
         slide.style.minWidth = "";
         slide.style.maxWidth = "";
       });
@@ -114,12 +124,12 @@ export default function AwardsSection() {
       slider.update();
 
       setTimeout(() => {
-        slider.moveToIdx(slider.track.details.abs - 5, true, animationConfig);
+        slider.moveToIdx(slider.track.details.abs - 5, true, ANIMATION_CONFIG);
       }, 100);
 
       const restartAnimation = () => {
-        if (!isAnimationPaused) {
-          slider.moveToIdx(slider.track.details.abs - 5, true, animationConfig);
+        if (!isAnimationPausedRef.current) {
+          slider.moveToIdx(slider.track.details.abs - 5, true, ANIMATION_CONFIG);
         }
       };
 
@@ -127,12 +137,13 @@ export default function AwardsSection() {
       slider.on("updated", restartAnimation);
 
       return () => {
-        slider.on("animationEnded", () => {});
-        slider.on("updated", () => {});
+        slider.on("animationEnded", restartAnimation, true);
+        slider.on("updated", restartAnimation, true);
       };
     }
-  }, [slideWidths]);
+  }, [slideWidths, instanceRef]);
 
+  // biome-ignore lint/correctness/useExhaustiveDependencies: reconfigure the slider only when the UI language changes
   useEffect(() => {
     if (slideWidths && instanceRef.current) {
       instanceRef.current.update(sliderOptions);
@@ -156,46 +167,47 @@ export default function AwardsSection() {
 
       <div className="container">
         {awardsError ? (
-          <DataErrorState
-            onRetry={handleRetry}
-            className="bg-stone-50"
-            loading={isLoading}
-          />
+          <DataErrorState onRetry={handleRetry} className="bg-stone-50" loading={isLoading} />
         ) : AWARDS.length === 0 ? (
-          <DataEmptyState
-            message={t("errors.no_data_awards")}
-            className="bg-stone-50/50"
-          />
+          <DataEmptyState message={t("errors.no_data_awards")} className="bg-stone-50/50" />
         ) : (
           <div className="relative group">
             <div className="absolute inset-y-0 left-0 w-20 md:w-40 bg-linear-to-r from-white to-transparent z-10 pointer-events-none" />
             <div className="absolute inset-y-0 right-0 w-20 md:w-40 bg-linear-to-l from-white to-transparent z-10 pointer-events-none" />
 
             <div ref={sliderRef} className="keen-slider">
-              {AWARDS.map((award: InferSelectModel<typeof awards>) => (
-                <div
-                  key={award.id}
-                  className="keen-slider__slide flex-none h-28 md:h-24 relative"
-                  style={
-                    {
-                      flex: "none",
-                      "--slide-width": slideWidths ? `${slideWidths[award.id]}px` : undefined,
-                    } as React.CSSProperties
-                  }
-                  title={award.name}
-                  onMouseEnter={pauseAnimation}
-                  onMouseLeave={resumeAnimation}
-                >
-                  <div className="h-full px-4 grayscale opacity-50 hover:grayscale-0 hover:opacity-100 transition-all duration-500 transform hover:scale-110 origin-center">
-                    <img
-                      src={award.image}
-                      alt={award.name}
-                      className="h-full w-auto object-contain pointer-events-none"
-                      style={{ display: "block" }}
-                    />
+              {AWARDS.map((award: InferSelectModel<typeof awards>) => {
+                return (
+                  // biome-ignore lint/a11y/noStaticElementInteractions: hover-only control, slider remains keyboard navigable
+                  <div
+                    key={award.id}
+                    role="presentation"
+                    className="keen-slider__slide flex-none h-28 md:h-24 relative"
+                    style={
+                      {
+                        flex: "none",
+                        "--slide-width": slideWidths ? `${slideWidths[award.id]}px` : undefined,
+                      } as React.CSSProperties
+                    }
+                    title={award.name}
+                    onMouseEnter={pauseAnimation}
+                    onMouseLeave={resumeAnimation}
+                  >
+                    <div className="h-full px-4 grayscale opacity-50 hover:grayscale-0 hover:opacity-100 transition-all duration-500 transform hover:scale-110 origin-center">
+                      <img
+                        src={award.image}
+                        alt={award.name}
+                        width={160}
+                        height={100}
+                        className="h-full w-auto object-contain pointer-events-none"
+                        style={{ display: "block" }}
+                        loading="lazy"
+                        decoding="async"
+                      />
+                    </div>
                   </div>
-                </div>
-              ))}
+                );
+              })}
             </div>
           </div>
         )}

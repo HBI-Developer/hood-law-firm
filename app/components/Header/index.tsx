@@ -66,7 +66,6 @@ export default function Header() {
 
           <ModalOverlay
             isDismissable
-            isKeyboardDismissDisabled
             className={({ isEntering, isExiting }) => `
               fixed inset-0 z-100 bg-black/25 backdrop-blur-sm
               ${isEntering ? "animate-fade-in" : ""}

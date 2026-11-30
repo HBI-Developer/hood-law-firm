@@ -1,11 +1,11 @@
-import { useKeenSlider, type KeenSliderPlugin } from "keen-slider/react";
-import { useTranslation } from "react-i18next";
 import { Icon as Iconify } from "@iconify/react";
+import { type KeenSliderPlugin, useKeenSlider } from "keen-slider/react";
+import { useTranslation } from "react-i18next";
 import "keen-slider/keen-slider.min.css";
-import { useFetcher, useLoaderData } from "react-router";
 import type { InferSelectModel } from "drizzle-orm";
-import type { testimonials } from "~/databases/schema";
 import { useEffect, useMemo } from "react";
+import { useFetcher, useLoaderData } from "react-router";
+import type { testimonials } from "~/databases/schema";
 
 const WheelControls: KeenSliderPlugin = (slider) => {
     const handleWheel = (e: WheelEvent) => {
@@ -58,36 +58,34 @@ export default function TestimonialsSection() {
     loaderData = useLoaderData(),
     fetcher = useFetcher(),
     REVIEWS = fetcher.data?.testimonials ?? loaderData.testimonials ?? [],
-    testimonialsError =
-      fetcher.data?.testimonialsError ?? loaderData.testimonialsError,
+    testimonialsError = fetcher.data?.testimonialsError ?? loaderData.testimonialsError,
     isLoading = fetcher.state !== "idle",
     handleRetry = () => {
       fetcher.load(window.location.pathname);
     },
     DOUBLED_REVIEWS =
-      REVIEWS.length > 0 && REVIEWS.length < 10
-        ? [...REVIEWS, ...REVIEWS]
-        : REVIEWS,
+      REVIEWS.length > 0 && REVIEWS.length < 10 ? [...REVIEWS, ...REVIEWS] : REVIEWS,
     sliderOptions = useMemo(
-      () => ({
-        loop: REVIEWS.length > 1,
-        rtl: isRtl,
-        mode: "free-snap",
+      () =>
+        ({
+          loop: REVIEWS.length > 1,
+          rtl: isRtl,
+          mode: "free-snap",
 
-        slides: {
-          perView: 1.2,
-          spacing: 20,
-          origin: "center",
-        },
-        breakpoints: {
-          "(min-width: 768px)": {
-            slides: { perView: 2, spacing: 30, origin: "center" },
+          slides: {
+            perView: 1.2,
+            spacing: 20,
+            origin: "center",
           },
-          "(min-width: 1200px)": {
-            slides: { perView: 3, spacing: 40, origin: "center" },
+          breakpoints: {
+            "(min-width: 768px)": {
+              slides: { perView: 2, spacing: 30, origin: "center" },
+            },
+            "(min-width: 1200px)": {
+              slides: { perView: 3, spacing: 40, origin: "center" },
+            },
           },
-        },
-      }) as const,
+        }) as const,
       [REVIEWS.length, isRtl],
     ),
     [sliderRef, instanceRef] = useKeenSlider<HTMLDivElement>(sliderOptions, [
@@ -119,31 +117,24 @@ export default function TestimonialsSection() {
               <div className="absolute top-0 left-0 w-full h-1 bg-linear-to-r from-transparent via-red-500/20 to-transparent" />
               <div className="bg-red-500/10 p-6 rounded-2xl mb-6 transform group-hover:scale-110 transition-transform duration-500">
                 <Iconify
-                  icon={
-                    isLoading
-                      ? "solar:refresh-linear"
-                      : "solar:danger-triangle-bold-duotone"
-                  }
+                  icon={isLoading ? "solar:refresh-linear" : "solar:danger-triangle-bold-duotone"}
                   className={`w-16 h-16 text-red-500/80 ${isLoading ? "animate-spin" : ""}`}
                 />
               </div>
               <h3 className="text-primary text-2xl font-primary font-bold mb-4">
-                {isLoading
-                  ? t("blog.loading")
-                  : t("errors.error_fetching_data")}
+                {isLoading ? t("blog.loading") : t("errors.error_fetching_data")}
               </h3>
               <p className="text-primary/60 font-secondary mb-8 max-w-sm">
                 {t("toast.error_retry")}
               </p>
               <button
+                type="button"
                 onClick={handleRetry}
                 disabled={isLoading}
                 className="group/btn flex items-center gap-3 px-8 py-4 bg-side-2 text-secondary rounded-2xl font-bold transition-all hover:bg-side-2/90 hover:scale-105 active:scale-95 shadow-xl shadow-side-2/20 disabled:opacity-50 disabled:scale-100"
               >
                 <Iconify
-                  icon={
-                    isLoading ? "solar:refresh-linear" : "solar:restart-bold"
-                  }
+                  icon={isLoading ? "solar:refresh-linear" : "solar:restart-bold"}
                   className={`w-6 h-6 ${isLoading ? "animate-spin" : "group-hover/btn:rotate-180 transition-transform duration-500"}`}
                 />
                 {isLoading ? t("blog.loading") : t("errors.retry_fetch")}
@@ -174,15 +165,10 @@ export default function TestimonialsSection() {
               ref={sliderRef}
               className="keen-slider overflow-visible! cursor-grab active:cursor-grabbing"
             >
-              {DOUBLED_REVIEWS.map(
-                (
-                  review: InferSelectModel<typeof testimonials>,
-                  idx: number,
-                ) => (
-                  <div
-                    key={`${review.id}-${idx}`}
-                    className="keen-slider__slide py-8"
-                  >
+              {DOUBLED_REVIEWS.map((review: InferSelectModel<typeof testimonials>, idx: number) => {
+                return (
+                  // biome-ignore lint/suspicious/noArrayIndexKey: intentionally duplicated for the looping slider
+                  <div key={`${review.id}-${idx}`} className="keen-slider__slide py-8">
                     <div className="h-full bg-white/3 backdrop-blur-xl border border-white/10 p-8 md:p-10 rounded-3xl flex flex-col justify-between hover:bg-white/6 hover:border-side-2/30 transition-all duration-500 shadow-2xl relative overflow-hidden group">
                       <div className="absolute top-0 left-0 w-full h-1 bg-linear-to-r from-transparent via-white/10 to-transparent opacity-0 group-hover:opacity-100 transition-opacity" />
 
@@ -201,9 +187,9 @@ export default function TestimonialsSection() {
                           {review.name[0]}
                         </div>
                         <div>
-                          <h4 className="text-primary font-bold font-primary text-lg">
+                          <h3 className="text-primary font-bold font-primary text-lg">
                             {review.name}
-                          </h4>
+                          </h3>
                           <p className="text-side-2/80 text-xs font-secondary uppercase tracking-[0.2em] mt-1">
                             {review.position}
                           </p>
@@ -211,8 +197,8 @@ export default function TestimonialsSection() {
                       </div>
                     </div>
                   </div>
-                ),
-              )}
+                );
+              })}
             </div>
           </div>
         )}

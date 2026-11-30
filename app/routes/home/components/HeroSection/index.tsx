@@ -1,9 +1,9 @@
-import { useState } from "react";
-import { useTranslation } from "react-i18next";
-import { Button } from "react-aria-components";
 import { Icon as Iconify } from "@iconify/react";
-import { VideoPlayer } from "..";
+import { useState } from "react";
+import { Button } from "react-aria-components";
+import { useTranslation } from "react-i18next";
 import { useNavigate, useParams } from "react-router";
+import VideoPlayer from "../VideoPlayer";
 
 export default function HeroSection() {
   const { t, i18n } = useTranslation(),
@@ -23,6 +23,8 @@ export default function HeroSection() {
           src="https://images.unsplash.com/photo-1497366216548-37526070297c?auto=format&fit=crop&q=80&w=2000"
           alt="Hood bin Adel Law Firm"
           className="w-full h-full object-cover opacity-60"
+          fetchPriority="high"
+          decoding="async"
         />
         <div className="absolute inset-0 bg-linear-to-b from-secondary/80 via-secondary/40 to-secondary" />
       </div>

@@ -2,6 +2,7 @@ import { Icon } from "@iconify/react";
 import { useTranslation } from "react-i18next";
 import { useFetcher, useLoaderData, useParams } from "react-router";
 import { DataEmptyState, DataErrorState, NavLink } from "~/components";
+import type { ServiceItem } from "~/types";
 
 export default function ServicesSection() {
   const { t } = useTranslation(),
@@ -19,11 +20,7 @@ export default function ServicesSection() {
     <section className="py-20 px-2 md:px-6 bg-stone-100">
       <div className="max-w-7xl mx-auto">
         {hasError ? (
-          <DataErrorState
-            onRetry={handleRetry}
-            className="bg-stone-50"
-            loading={isLoading}
-          />
+          <DataErrorState onRetry={handleRetry} className="bg-stone-50" loading={isLoading} />
         ) : servicesList.length === 0 ? (
           <DataEmptyState
             message={t("errors.no_data_services")}
@@ -31,7 +28,7 @@ export default function ServicesSection() {
           />
         ) : (
           <div className="flex flex-wrap justify-center gap-12 lg:gap-8">
-            {servicesList.map((service: any) => (
+            {servicesList.map((service: ServiceItem) => (
               <div
                 key={service.id}
                 className="group min-w-[80%] max-w-[80%] md:min-w-[40%] md:max-w-[40%] lg:min-w-[30%] lg:max-w-[30%] relative bg-white rounded-4xl shadow-xl shadow-stone-200/50 overflow-visible transition-transform duration-500 hover:-translate-y-2 border border-stone-100 flex flex-col"
@@ -41,6 +38,8 @@ export default function ServicesSection() {
                     src={service.image}
                     alt={t(`services.items.${service.id}.title`)}
                     className="w-full h-full object-cover transition-scale duration-700 group-hover:scale-110"
+                    loading="lazy"
+                    decoding="async"
                   />
                   <div className="absolute inset-0 bg-black/10 group-hover:bg-black/0 transition-colors" />
                 </div>
