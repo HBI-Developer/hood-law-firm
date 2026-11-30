@@ -1,46 +1,37 @@
 import { useEffect } from "react";
-import {
-  useParams,
-  useNavigate,
-  useLocation,
-  useRouteLoaderData,
-} from "react-router";
-import i18n from "i18next";
-import { useDispatch, useSelector } from "react-redux";
-import type { RootState } from "~/store";
-import { setLanguage } from "~/store/slices/language";
+import { useTranslation } from "react-i18next";
+import { useDispatch } from "react-redux";
+import { useLocation, useNavigate, useParams, useRouteLoaderData } from "react-router";
 import { DEFAULT_LANGUAGE, SUPPORTED_LANGUAGES } from "~/constants";
+import { setLanguage } from "~/store/slices/language";
+import { ignorePromise } from "~/utils/promises";
 
-export default function LanguageManager({
-  children,
-}: {
-  children: React.ReactNode;
-}) {
-  const { lang } = useParams(),
+/** Keeps Redux, i18next, localStorage and the document tag on one locale. */
+export default function LanguageManager({ children }: { children: React.ReactNode }) {
+  const { i18n } = useTranslation(),
+    { lang } = useParams(),
     navigate = useNavigate(),
     location = useLocation(),
     dispatch = useDispatch(),
-    { locale: reduxLocale } = useSelector((state: RootState) => state.language),
-    rootData = useRouteLoaderData("root") as { locale: Locale } | undefined;
+    rootData = useRouteLoaderData("root") as { locale?: Locale } | undefined,
+    targetLang: Locale = rootData?.locale ?? DEFAULT_LANGUAGE;
 
   useEffect(() => {
-    const serverLocale = rootData?.locale;
-
-    let targetLang: Locale = (serverLocale as Locale) || DEFAULT_LANGUAGE;
-
-    if (targetLang !== reduxLocale || targetLang !== lang) {
-      dispatch(setLanguage(targetLang));
-      i18n.changeLanguage(targetLang);
-      localStorage.setItem("i18nextLng", targetLang);
-
-      if (!lang && location.pathname === "/") {
-        navigate(`/${targetLang}`, { replace: true });
-      }
+    dispatch(setLanguage(targetLang));
+    if (i18n.language !== targetLang) {
+      ignorePromise(i18n.changeLanguage(targetLang), "changeLanguage");
     }
-
+    localStorage.setItem("i18nextLng", targetLang);
     document.documentElement.dir = SUPPORTED_LANGUAGES[targetLang].direction;
     document.documentElement.lang = targetLang;
-  }, [rootData, lang, dispatch, reduxLocale, navigate, location.pathname]);
+  }, [targetLang, dispatch, i18n]);
+
+  // The root path is not localized; send it to the resolved language once.
+  useEffect(() => {
+    if (!lang && location.pathname === "/") {
+      void navigate(`/${targetLang}`, { replace: true });
+    }
+  }, [lang, location.pathname, targetLang, navigate]);
 
   return <>{children}</>;
 }

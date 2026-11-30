@@ -1,5 +1,6 @@
-import { useState, useEffect } from "react";
+import { useEffect, useState } from "react";
 import type { Country } from "react-phone-number-input";
+import { ignorePromise } from "~/utils/promises";
 
 const CACHE_KEY = "user_country_code",
   DEFAULT_COUNTRY: Country = "SD";
@@ -21,11 +22,7 @@ export function useGetUserCountry() {
         const data = await response.json(),
           countryCode = data.country_code;
 
-        if (
-          countryCode &&
-          typeof countryCode === "string" &&
-          countryCode.length === 2
-        ) {
+        if (countryCode && typeof countryCode === "string" && countryCode.length === 2) {
           setCountry(countryCode as Country);
           sessionStorage.setItem(CACHE_KEY, countryCode);
         }
@@ -34,7 +31,9 @@ export function useGetUserCountry() {
       }
     };
 
-    fetchCountry();
+    // Stryker disable next-line StringLiteral: this context is only used if the async function rejects, which it never does
+    ignorePromise(fetchCountry(), "country detection");
+    // Stryker disable next-line ArrayDeclaration: a stable empty dependency list is intentional
   }, []);
 
   return country;

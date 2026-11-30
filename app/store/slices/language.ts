@@ -1,22 +1,17 @@
 import { createSlice } from "@reduxjs/toolkit";
-import { DEFAULT_LANGUAGE, SUPPORTED_LANGUAGES } from "~/constants";
+import { DEFAULT_LANGUAGE } from "~/constants";
 
 interface LanguageState {
   locale: Locale;
-  direction: "rtl" | "ltr";
 }
 
-const initialState: LanguageState = {
-    locale: DEFAULT_LANGUAGE,
-    direction: SUPPORTED_LANGUAGES[DEFAULT_LANGUAGE].direction,
-  },
+const initialState: LanguageState = { locale: DEFAULT_LANGUAGE },
   languageSlice = createSlice({
     name: "language",
     initialState,
     reducers: {
       setLanguage: (state, { payload }: { payload: Locale }) => {
         state.locale = payload;
-        state.direction = SUPPORTED_LANGUAGES[payload].direction;
       },
     },
   });

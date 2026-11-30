@@ -1,11 +1,11 @@
-import { useTranslation } from "react-i18next";
-import { Button } from "react-aria-components";
 import { Icon } from "@iconify/react";
-import { useDispatch, useSelector } from "react-redux";
-import type { RootState } from "~/store";
+import { Button } from "react-aria-components";
+import { useTranslation } from "react-i18next";
+import { useDispatch } from "react-redux";
+import { useLocation, useNavigate, useParams } from "react-router";
 import { setLanguage } from "~/store/slices/language";
-import { useNavigate } from "react-router";
-import { isHiddenOverflow, isLoading } from "~/store/slices/loading";
+import { isLoading } from "~/store/slices/loading";
+import { ignorePromise } from "~/utils/promises";
 
 export default function LanguageSwitcher({
   fullWidth,
@@ -15,21 +15,19 @@ export default function LanguageSwitcher({
   close?: () => void;
 }) {
   const { i18n } = useTranslation(),
-    language = useSelector((state: RootState) => state.language.locale),
-    dispatch = useDispatch(),
+    { lang } = useParams(),
+    location = useLocation(),
     navigate = useNavigate(),
+    dispatch = useDispatch(),
     toggleLanguage = () => {
+      const newLang: Locale = lang === "ar" ? "en" : "ar";
+
       dispatch(isLoading());
-      dispatch(isHiddenOverflow());
-      setTimeout(() => {
-        const newLang = language === "ar" ? "en" : "ar",
-          newPath = location.pathname.replace(`/${language}`, `/${newLang}`);
-        dispatch(setLanguage(newLang));
-        i18n.changeLanguage(newLang);
-        localStorage.setItem("i18nextLng", newLang);
-        navigate(newPath);
-        close?.();
-      }, 300);
+      dispatch(setLanguage(newLang));
+      ignorePromise(i18n.changeLanguage(newLang), "changeLanguage");
+      localStorage.setItem("i18nextLng", newLang);
+      void navigate(location.pathname.replace(/^\/[^/]+/, `/${newLang}`) + location.search);
+      close?.();
     };
 
   return (
@@ -43,7 +41,7 @@ export default function LanguageSwitcher({
       `}
     >
       <Icon icon="lucide:languages" width="18" />
-      {language === "ar" ? "English" : "عربي"}
+      {lang === "ar" ? "English" : "عربي"}
     </Button>
   );
 }

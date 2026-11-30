@@ -102,13 +102,10 @@ export default function Header() {
                       </Button>
                     </div>
 
-                    <nav className="flex flex-col gap-4 grow">
+                    <nav aria-label={t("nav.mobile")} className="flex flex-col gap-4 grow">
                       <ul className="space-y-4">
                         {NAV_LINKS.map((link) => {
-                          const target = `/${locale}${link.path}`.replace(
-                            /\/$/,
-                            "",
-                          );
+                          const target = `/${locale}${link.path}`.replace(/\/$/, "");
 
                           return (
                             <li key={target}>

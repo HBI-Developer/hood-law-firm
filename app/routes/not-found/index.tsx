@@ -1,23 +1,17 @@
-import { Link } from "react-router";
-import { useTranslation } from "react-i18next";
-import { Button } from "react-aria-components";
 import { Icon } from "@iconify/react";
 import { useEffect } from "react";
+import { Button } from "react-aria-components";
+import { useTranslation } from "react-i18next";
+import { Link, useParams } from "react-router";
 
-interface Props {
-  loaderData?: {
-    locale: Locale;
-  };
-}
-
-export default function NotFound(data: Props) {
-  const { t, i18n } = useTranslation();
+export default function NotFound() {
+  const { t, i18n } = useTranslation(),
+    { lang } = useParams(),
+    locale = lang ?? i18n.language;
 
   useEffect(() => {
-    document.title = data.loaderData?.locale
-      ? i18n.t("404.title", { lng: data.loaderData.locale })
-      : "Page Not Found";
-  }, []);
+    document.title = locale ? i18n.t("404.title", { lng: locale }) : "Page Not Found";
+  }, [locale, i18n.t]);
 
   return (
     <div className="h-screen flex flex-col bg-primary items-center justify-center text-center px-4">
@@ -32,22 +26,14 @@ export default function NotFound(data: Props) {
         </h1>
       </div>
 
-      <h2 className="text-3xl font-secondary font-bold text-side-1 mb-4">
-        {t("404.heading")}
-      </h2>
+      <h2 className="text-3xl font-secondary font-bold text-side-1 mb-4">{t("404.heading")}</h2>
 
-      <p className="max-w-md text-secondary/70 font-secondary text-lg mb-10">
-        {t("404.describe")}
-      </p>
+      <p className="max-w-md text-secondary/70 font-secondary text-lg mb-10">{t("404.describe")}</p>
 
       <Link to={`/${i18n.language}`}>
         <Button className="flex items-center gap-2 bg-side-1 text-primary px-8 py-3 rounded-md font-secondary text-lg hover:bg-side-3 transition-colors shadow-lg group outline-none focus:ring-2 focus:ring-side-2">
           <Icon
-            icon={
-              i18n.language === "ar"
-                ? "lucide:arrow-right"
-                : "lucide:arrow-left"
-            }
+            icon={i18n.language === "ar" ? "lucide:arrow-right" : "lucide:arrow-left"}
             className="group-hover:-translate-x-1 transition-transform"
           />
           {t("404.back_home")}

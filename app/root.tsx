@@ -1,71 +1,61 @@
+import { Icon } from "@iconify/react";
+import { useMemo } from "react";
+import { Button } from "react-aria-components";
+import { I18nextProvider, useTranslation } from "react-i18next";
+import { Provider as ReduxProvider } from "react-redux";
 import {
   data,
   isRouteErrorResponse,
   Link,
   Links,
+  type LoaderFunctionArgs,
   Meta,
   Outlet,
   Scripts,
   ScrollRestoration,
-  type LoaderFunctionArgs,
+  useRouteLoaderData,
 } from "react-router";
-import { useTranslation } from "react-i18next";
-import { Icon } from "@iconify/react";
-import { Button } from "react-aria-components";
-import parser from "accept-language-parser";
-import { Provider as ReduxProvider } from "react-redux";
 import type { Route } from "./+types/root";
 import "./app.css";
-import "./i18n";
-import { store } from "./store";
 import { LanguageManager } from "./components";
-import { createCookie } from "react-router";
 import { DEFAULT_LANGUAGE, SUPPORTED_LANGUAGES } from "./constants";
+import { localeCookie } from "./cookies.server";
+import { createI18nInstance } from "./i18n";
+import { getLang } from "./i18n/server";
 import NotFound from "./routes/not-found";
+import { store } from "./store";
 
+// All fonts used by the app are self-hosted in /public/fonts (see app.css).
+// The previous Inter stylesheet was unused and render-blocking. Preloading the
+// two primary faces reduces font-swap layout shifts.
 export const links: Route.LinksFunction = () => [
-  { rel: "preconnect", href: "https://fonts.googleapis.com" },
   {
-    rel: "preconnect",
-    href: "https://fonts.gstatic.com",
+    rel: "preload",
+    as: "font",
+    type: "font/woff2",
+    href: "/fonts/Lora-Regular.woff2",
     crossOrigin: "anonymous",
   },
   {
-    rel: "stylesheet",
-    href: "https://fonts.googleapis.com/css2?family=Inter:ital,opsz,wght@0,14..32,100..900;1,14..32,100..900&display=swap",
+    rel: "preload",
+    as: "font",
+    type: "font/woff2",
+    href: "/fonts/Lora-Bold.woff2",
+    crossOrigin: "anonymous",
+  },
+  {
+    rel: "preload",
+    as: "font",
+    type: "font/woff2",
+    href: "/fonts/sakkal-majalla.woff2",
+    crossOrigin: "anonymous",
   },
 ];
 
-export const localeCookie = createCookie("language", {
-  path: "/",
-  sameSite: "lax",
-  httpOnly: false,
-  maxAge: 31536000,
-});
-
-export const loader = async ({ request, params }: LoaderFunctionArgs) => {
+export const loader = async ({ request, url }: LoaderFunctionArgs) => {
   const cookieHeader = request.headers.get("Cookie"),
-    url = new URL(request.url),
-    supportedLanguages = Object.keys(SUPPORTED_LANGUAGES);
-
-  let locale = params.lang || url.searchParams.get("lng");
-
-  if (!locale) {
-    locale = await localeCookie.parse(cookieHeader);
-  }
-
-  if (!locale) {
-    const acceptLanguage = request.headers.get("Accept-Language");
-    if (acceptLanguage) {
-      locale = parser.pick(supportedLanguages, acceptLanguage);
-    }
-  }
-
-  if (!locale || !supportedLanguages.includes(locale as Locale)) {
-    locale = DEFAULT_LANGUAGE;
-  }
-
-  const currentCookieValue = await localeCookie.parse(cookieHeader);
+    locale = await getLang(request, url),
+    currentCookieValue = await localeCookie.parse(cookieHeader);
 
   if (currentCookieValue !== locale) {
     return data(
@@ -82,28 +72,31 @@ export const loader = async ({ request, params }: LoaderFunctionArgs) => {
 };
 
 export function Layout({ children }: { children: React.ReactNode }) {
+  const rootData = useRouteLoaderData("root") as { locale?: Locale } | undefined,
+    locale = rootData?.locale ?? DEFAULT_LANGUAGE,
+    instance = useMemo(() => createI18nInstance(locale), [locale]);
+
   return (
     <ReduxProvider store={store}>
-      <LanguageManager>
-        <html lang="en" style={{ overflowY: "hidden" }}>
-          <head>
-            <meta charSet="utf-8" />
-            <meta
-              name="viewport"
-              content="width=device-width, initial-scale=1"
-            />
-            <link rel="icon" href="/icon.svg" type="image/svg+xml"></link>
-            <Meta />
-            <Links />
-          </head>
-          <body>
-            {children}
+      <I18nextProvider i18n={instance}>
+        <LanguageManager>
+          <html lang={locale} dir={SUPPORTED_LANGUAGES[locale].direction}>
+            <head>
+              <meta charSet="utf-8" />
+              <meta name="viewport" content="width=device-width, initial-scale=1" />
+              <link rel="icon" href="/icon.svg" type="image/svg+xml"></link>
+              <Meta />
+              <Links />
+            </head>
+            <body>
+              {children}
 
-            <ScrollRestoration />
-            <Scripts />
-          </body>
-        </html>
-      </LanguageManager>
+              <ScrollRestoration />
+              <Scripts />
+            </body>
+          </html>
+        </LanguageManager>
+      </I18nextProvider>
     </ReduxProvider>
   );
 }
@@ -157,11 +150,7 @@ export function ErrorBoundary({ error }: Route.ErrorBoundaryProps) {
       <Link to="/" className="outline-none">
         <Button className="flex items-center gap-2 bg-side-1 text-primary px-8 py-3 rounded-md font-secondary text-lg hover:bg-side-3 transition-colors shadow-lg group outline-none focus:ring-2 focus:ring-side-2">
           <Icon
-            icon={
-              i18n.language === "ar"
-                ? "lucide:arrow-right"
-                : "lucide:arrow-left"
-            }
+            icon={i18n.language === "ar" ? "lucide:arrow-right" : "lucide:arrow-left"}
             className="group-hover:-translate-x-1 transition-transform rtl:rotate-0 ltr:rotate-180"
           />
           {t("404.back_home")}

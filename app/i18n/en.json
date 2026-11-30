@@ -38,6 +38,11 @@
     "watch_video": "Watch the Introductory Video",
     "consult": "Book your legal consulations"
   },
+  "video": {
+    "play": "Play video",
+    "pause": "Pause video",
+    "close": "Close video"
+  },
   "awards": {
     "title": "Awards & Recognitions"
   },
@@ -116,7 +121,8 @@
     "not_found": {
       "title": "Service Not Found",
       "description": "Sorry, the service you are looking for is not available."
-    }
+    },
+    "breadcrumb": "Breadcrumb"
   },
   "contact": {
     "description": "Explore our comprehensive legal services, from litigation and arbitration to corporate consulting and intellectual property. Years of expertise in protecting clients' interests and crafting innovative legal strategies to secure your rights.",
@@ -217,6 +223,8 @@
   },
   "errors": {
     "field_required": "This's field is required.",
+    "recaptcha_required": "Security check is required.",
+    "job_required": "Please select a job.",
     "too_short_name": "The name is too short.",
     "too_long_name": "The name is too long.",
     "invalid_email": "Email is Invalid.",
@@ -246,5 +254,9 @@
   "disclaimer": {
     "title": "Important Disclaimer",
     "message": "This website is for demonstration purposes only and does not represent a real law firm. All content and data herein are for display and testing purposes."
+  },
+  "nav": {
+    "main": "Main navigation",
+    "mobile": "Mobile navigation"
   }
 }
