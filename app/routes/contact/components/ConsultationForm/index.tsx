@@ -1,29 +1,24 @@
-import { useTranslation } from "react-i18next";
-import { Icon } from "@iconify/react";
-import PhoneInput from "react-phone-number-input";
-import { useGoogleReCaptcha } from "react-google-recaptcha-v3";
-import { useForm, Controller } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
-import * as z from "zod";
-import { toast, Toaster } from "sonner";
-import "react-phone-number-input/style.css";
-import { CHECK_CONTACT_FIELDS_SCHEMA } from "~/constants";
+import { Icon } from "@iconify/react";
+import { useCallback } from "react";
+import { useGoogleReCaptcha } from "react-google-recaptcha-v3";
+import { useForm } from "react-hook-form";
+import { useTranslation } from "react-i18next";
 import { useFetcher, useLoaderData } from "react-router";
-import { useEffect, useState } from "react";
+import { Toaster, toast } from "sonner";
+import { FormField, IdentityFields } from "~/components/form";
+import { CHECK_CONTACT_FIELDS_SCHEMA } from "~/constants";
+import { useFormSubmitFeedback } from "~/hooks/useFormSubmitFeedback";
 import { useGetUserCountry } from "~/hooks/useGetUserCountry";
-import type { InferSelectModel } from "drizzle-orm";
-import { services } from "~/databases/schema";
-import { Switch } from "~/components";
-
-type FormData = z.infer<typeof CHECK_CONTACT_FIELDS_SCHEMA>;
+import type { ContactFormInput, ContactFormOutput, FormResponse, ServiceItem } from "~/types";
 
 export default function ConsultationForm() {
   const { t } = useTranslation(),
     { executeRecaptcha } = useGoogleReCaptcha(),
-    fetcher = useFetcher(),
-    [isSubmitting, setIsSubmitting] = useState(false),
+    fetcher = useFetcher<FormResponse>(),
+    isSubmitting = fetcher.state !== "idle",
     { services: servicesCollection, servicesError } = useLoaderData<{
-      services: Array<InferSelectModel<typeof services>>;
+      services: ServiceItem[];
       servicesError: boolean;
     }>(),
     {
@@ -33,86 +28,55 @@ export default function ConsultationForm() {
       reset,
       setError,
       formState: { errors },
-    } = useForm<FormData>({
-      resolver: zodResolver(CHECK_CONTACT_FIELDS_SCHEMA) as any,
+    } = useForm<ContactFormInput, unknown, ContactFormOutput>({
+      resolver: zodResolver(CHECK_CONTACT_FIELDS_SCHEMA),
       mode: "onSubmit",
     });
 
-  useEffect(() => {
-    if (fetcher.state === "idle" && fetcher.data) {
-      const { status, errors: serverErrors } = fetcher.data;
+  const handleSuccess = useCallback(() => {
+    toast.success(t("toast.success_title"), {
+      description: t("contact.toast.success_message"),
+      icon: <Icon icon="solar:check-circle-bold-duotone" className="text-green-500 w-6 h-6" />,
+    });
+    reset();
+  }, [t, reset]);
 
-      if (status === "success") {
-        toast.success(t("toast.success_title"), {
-          description: t("contact.toast.success_message"),
-          icon: (
-            <Icon
-              icon="solar:check-circle-bold-duotone"
-              className="text-green-500 w-6 h-6"
-            />
-          ),
-        });
-        reset();
-      } else if (status === "validation_failed" && serverErrors) {
-        Object.entries(serverErrors).forEach(([key, messages]) => {
-          setError(key as any, {
-            type: "server",
-            message: (messages as string[])[0],
-          });
-        });
-      } else {
-        toast.error(t("toast.error_title"), {
-          description: t("toast.error_retry"),
-          icon: (
-            <Icon
-              icon="solar:danger-bold-duotone"
-              className="text-red-500 w-6 h-6"
-            />
-          ),
-        });
-      }
+  useFormSubmitFeedback({ fetcher, setError, t, onSuccess: handleSuccess });
 
-      setIsSubmitting(false);
-    }
-  }, [fetcher.data, fetcher.state, reset, setError, t]);
-
-  const onSubmit = async (data: FormData) => {
+  const onSubmit = async (data: ContactFormOutput) => {
     if (!executeRecaptcha) {
       toast.error(t("toast.recaptcha_not_ready"));
       return;
     }
 
-    setIsSubmitting(true);
-
     try {
       const token = await executeRecaptcha("contact_form"),
         formData = new FormData();
-      Object.entries(data).forEach(([key, value]) =>
-        formData.append(key, value),
-      );
+      Object.entries(data).forEach(([key, value]) => {
+        formData.append(key, value);
+      });
       formData.append("recaptchaToken", token);
 
       fetcher.submit(formData, {
         method: "POST",
         action: window.location.pathname,
       });
-    } catch (e) {
+    } catch {
       toast.error(t("toast.error_title"), {
         description: t("toast.error_retry"),
-        icon: (
-          <Icon
-            icon="solar:danger-bold-duotone"
-            className="text-red-500 w-6 h-6"
-          />
-        ),
+        icon: <Icon icon="solar:danger-bold-duotone" className="text-red-500 w-6 h-6" />,
       });
     }
   };
 
   const errorClass = "border-red-500 bg-red-50/30 focus:border-red-600",
-    normalClass =
-      "border-secondary/10 bg-secondary/5 focus:border-side-2 focus:bg-white",
-    defaultCountry = useGetUserCountry();
+    normalClass = "border-secondary/10 bg-secondary/5 focus:border-side-2 focus:bg-white",
+    defaultCountry = useGetUserCountry(),
+    labelClassName =
+      "text-secondary/75 text-xs font-primary font-bold uppercase tracking-wider px-2",
+    inputClassName = `w-full p-4 rounded-2xl outline-hidden transition-all border font-secondary`,
+    translateError = (message: string | undefined) =>
+      message ? t(`errors.${message}`) : undefined;
 
   return (
     <>
@@ -130,138 +94,71 @@ export default function ConsultationForm() {
               className="grid grid-cols-1 md:grid-cols-2 gap-x-8 gap-y-6"
               onSubmit={handleSubmit(onSubmit)}
             >
-              <div className="space-y-2">
-                <label className="text-secondary/60 text-xs font-primary font-bold uppercase tracking-wider px-2">
-                  {t("form.first_name")}
-                </label>
-                <input
-                  {...register("firstName")}
-                  type="text"
-                  className={`w-full p-4 rounded-2xl outline-hidden transition-all border ${
-                    errors.firstName ? errorClass : normalClass
-                  }`}
-                />
-                {errors.firstName && (
-                  <p className="text-red-500 text-xs px-2 animate-fade-in">
-                    {t(`errors.${errors.firstName.message}`)}
-                  </p>
-                )}
-              </div>
+              <IdentityFields
+                register={register}
+                control={control}
+                errors={errors}
+                t={t}
+                defaultCountry={defaultCountry}
+                labelClassName={labelClassName}
+                inputClassName={inputClassName}
+                phoneClassName="w-full min-w-0 p-4 rounded-2xl transition-all flex border"
+                phoneWrapperClassName="phone-input-container min-w-0"
+                errorClass={errorClass}
+                normalClass={normalClass}
+              />
 
-              <div className="space-y-2">
-                <label className="text-secondary/60 text-xs font-primary font-bold uppercase tracking-wider px-2">
-                  {t("form.last_name")}
-                </label>
-                <input
-                  {...register("lastName")}
-                  type="text"
-                  className={`w-full p-4 rounded-2xl outline-hidden transition-all border ${
-                    errors.lastName ? errorClass : normalClass
-                  }`}
-                />
-                {errors.lastName && (
-                  <p className="text-red-500 text-xs px-2 animate-fade-in">
-                    {t(`errors.${errors.lastName.message}`)}
-                  </p>
-                )}
-              </div>
-
-              <div className="space-y-2">
-                <label className="text-secondary/60 text-xs font-primary font-bold uppercase tracking-wider px-2">
-                  {t("form.email")}
-                </label>
-                <input
-                  {...register("email")}
-                  type="email"
-                  className={`w-full p-4 rounded-2xl outline-hidden transition-all border ${
-                    errors.email ? errorClass : normalClass
-                  }`}
-                />
-                {errors.email && (
-                  <p className="text-red-500 text-xs px-2 animate-fade-in">
-                    {t(`errors.${errors.email.message}`)}
-                  </p>
-                )}
-              </div>
-
-              <div className="space-y-2">
-                <label className="text-secondary/60 text-xs font-primary font-bold uppercase tracking-wider px-2">
-                  {t("form.phone")}
-                </label>
-                <div className="phone-input-container" dir="ltr">
-                  <Controller
-                    name="phone"
-                    control={control}
-                    render={({ field }) => (
-                      <PhoneInput
-                        {...field}
-                        international
-                        countryCallingCodeEditable={false}
-                        defaultCountry={defaultCountry as any}
-                        className={`w-full p-4 rounded-2xl transition-all flex border ${
-                          errors.phone ? errorClass : normalClass
-                        }`}
-                      />
-                    )}
-                  />
-                </div>
-                {errors.phone && (
-                  <p className="text-red-500 text-xs px-2 animate-fade-in">
-                    {t(`errors.${errors.phone.message}`)}
-                  </p>
-                )}
-              </div>
-
-              <div className="md:col-span-2 space-y-2">
-                <label className="text-secondary/60 text-xs font-primary font-bold uppercase tracking-wider px-2">
-                  {t("contact.form.subject")}
-                </label>
-                <div className="relative">
-                  <select
-                    {...register("subject")}
-                    className={`w-full p-4 rounded-2xl outline-hidden transition-all appearance-none cursor-pointer font-secondary text-secondary/80 border ${
-                      errors.subject ? errorClass : normalClass
-                    }`}
-                  >
-                    <Switch.Root>
-                      <Switch.Case condition={!servicesError}>
-                        {servicesCollection.map((service) => (
+              <FormField
+                label={t("contact.form.subject")}
+                className="md:col-span-2 space-y-2"
+                labelClassName={labelClassName}
+                error={translateError(errors.subject?.message)}
+              >
+                {({ id }) => (
+                  <div className="relative">
+                    <select
+                      id={id}
+                      {...register("subject")}
+                      className={`w-full p-4 rounded-2xl outline-hidden transition-all appearance-none cursor-pointer font-secondary text-secondary/80 border ${
+                        errors.subject ? errorClass : normalClass
+                      }`}
+                    >
+                      {!servicesError ? (
+                        servicesCollection.map((service) => (
                           <option value={service.slug} key={service.id}>
                             {service.label}
                           </option>
-                        ))}
-                      </Switch.Case>
-                      <Switch.Default>
-                        <option value="general-legal">
-                          {t("services.items.general.title")}
-                        </option>
-                      </Switch.Default>
-                    </Switch.Root>
-                  </select>
-                  <Icon
-                    icon="solar:alt-arrow-down-bold-duotone"
-                    className="absolute ltr:right-4 rtl:left-4 top-1/2 -translate-y-1/2 text-side-2 pointer-events-none w-6 h-6"
-                  />
-                </div>
-              </div>
-
-              <div className="md:col-span-2 space-y-2">
-                <label className="text-secondary/60 text-xs font-primary font-bold uppercase tracking-wider px-2">
-                  {t("contact.form.message")}
-                </label>
-                <textarea
-                  {...register("message")}
-                  rows={5}
-                  className={`w-full p-5 rounded-3xl outline-hidden transition-all resize-none font-secondary border ${
-                    errors.message ? errorClass : normalClass
-                  }`}
-                />
-                {errors.message && (
-                  <p className="text-red-500 text-xs px-2 animate-fade-in">
-                    {t(`errors.${errors.message.message}`)}
-                  </p>
+                        ))
+                      ) : (
+                        <option value="general-legal">{t("services.items.general.title")}</option>
+                      )}
+                    </select>
+                    <Icon
+                      icon="solar:alt-arrow-down-bold-duotone"
+                      className="absolute ltr:right-4 rtl:left-4 top-1/2 -translate-y-1/2 text-side-2 pointer-events-none w-6 h-6"
+                    />
+                  </div>
                 )}
-              </div>
+              </FormField>
+
+              <FormField
+                label={t("contact.form.message")}
+                className="md:col-span-2 space-y-2"
+                labelClassName={labelClassName}
+                error={translateError(errors.message?.message)}
+              >
+                {({ id, describedBy }) => (
+                  <textarea
+                    id={id}
+                    aria-describedby={describedBy}
+                    {...register("message")}
+                    rows={5}
+                    className={`w-full p-5 rounded-3xl outline-hidden transition-all resize-none font-secondary border ${
+                      errors.message ? errorClass : normalClass
+                    }`}
+                  />
+                )}
+              </FormField>
 
               <div className="md:col-span-2">
                 <button
@@ -270,10 +167,7 @@ export default function ConsultationForm() {
                   className="w-full py-5 bg-secondary text-side-2 font-primary font-bold rounded-2xl hover:bg-side-2 hover:text-secondary disabled:opacity-50 disabled:cursor-not-allowed transition-all duration-500 shadow-xl flex items-center justify-center gap-4 group cursor-pointer overflow-hidden relative"
                 >
                   {isSubmitting ? (
-                    <Icon
-                      icon="solar:restart-bold-duotone"
-                      className="w-6 h-6 animate-spin"
-                    />
+                    <Icon icon="solar:restart-bold-duotone" className="w-6 h-6 animate-spin" />
                   ) : (
                     <Icon
                       icon="solar:letter-opened-bold-duotone"
@@ -281,9 +175,7 @@ export default function ConsultationForm() {
                     />
                   )}
                   <span className="uppercase tracking-widest text-sm">
-                    {isSubmitting
-                      ? t("contact.form.sending")
-                      : t("contact.form.submit")}
+                    {isSubmitting ? t("contact.form.sending") : t("contact.form.submit")}
                   </span>
                 </button>
               </div>

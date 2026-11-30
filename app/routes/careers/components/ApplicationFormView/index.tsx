@@ -1,81 +1,48 @@
 import { zodResolver } from "@hookform/resolvers/zod";
 import { Icon } from "@iconify/react";
-import { useEffect, useRef, useState } from "react";
+import type { TFunction } from "i18next";
+import { useCallback, useRef, useState } from "react";
 import { useGoogleReCaptcha } from "react-google-recaptcha-v3";
-import { useForm, Controller } from "react-hook-form";
-import { toast } from "sonner";
-import * as z from "zod";
-import PhoneInput from "react-phone-number-input";
-import {
-  CHECK_JOB_APPLICATION_SCHEMA,
-  MAXIMUM_PDF_RESUME_SIZE,
-} from "~/constants";
+import { useForm } from "react-hook-form";
 import { useFetcher } from "react-router";
-import validateFile from "../../functions/validateFile";
+import { toast } from "sonner";
+import { FormField, IdentityFields, UploadDropzone } from "~/components/form";
+import { CHECK_JOB_APPLICATION_SCHEMA, MAXIMUM_PDF_RESUME_SIZE } from "~/constants";
+import { useFormSubmitFeedback } from "~/hooks/useFormSubmitFeedback";
 import { useGetUserCountry } from "~/hooks/useGetUserCountry";
-import "react-phone-number-input/style.css";
+import type { ApplicationFormInput, ApplicationFormOutput, FormResponse } from "~/types";
+import validateFile from "../../functions/validateFile";
 
-type FormData = z.infer<typeof CHECK_JOB_APPLICATION_SCHEMA>;
-
-export default function ApplicationFormView({
-  jobTitle,
-  onBack,
-  onClose,
-  t,
-}: {
+interface Props {
   jobTitle: string;
   onBack: () => void;
   onClose: () => void;
-  t: any;
-}) {
+  t: TFunction;
+}
+
+export default function ApplicationFormView({ jobTitle, onBack, onClose, t }: Props) {
   const defaultCountry = useGetUserCountry(),
-    [isSubmitting, setIsSubmitting] = useState(false),
     [isSubmitted, setIsSubmitted] = useState(false),
     { executeRecaptcha } = useGoogleReCaptcha(),
     fileInputRef = useRef<HTMLInputElement>(null),
     [resumeFile, setResumeFile] = useState<File | null>(null),
-    fetcher = useFetcher(),
+    fetcher = useFetcher<FormResponse>(),
+    isSubmitting = fetcher.state !== "idle",
     [resumeError, setResumeError] = useState<string | null>(null),
     {
       register,
       handleSubmit,
       control,
-      reset,
       setError,
       formState: { errors },
-    } = useForm<FormData>({
-      resolver: zodResolver(CHECK_JOB_APPLICATION_SCHEMA) as any,
+    } = useForm<ApplicationFormInput, unknown, ApplicationFormOutput>({
+      resolver: zodResolver(CHECK_JOB_APPLICATION_SCHEMA),
       mode: "onSubmit",
     });
 
-  useEffect(() => {
-    if (fetcher.state === "idle" && fetcher.data) {
-      const { status, errors: serverErrors } = fetcher.data;
+  const handleSuccess = useCallback(() => setIsSubmitted(true), []);
 
-      if (status === "success") {
-        setIsSubmitted(true);
-      } else if (status === "validation_failed" && serverErrors) {
-        Object.entries(serverErrors).forEach(([key, messages]) => {
-          setError(key as any, {
-            type: "server",
-            message: (messages as string[])[0],
-          });
-        });
-      } else {
-        toast.error(t("toast.error_title"), {
-          description: t("toast.error_retry"),
-          icon: (
-            <Icon
-              icon="solar:danger-bold-duotone"
-              className="text-red-500 w-6 h-6"
-            />
-          ),
-        });
-      }
-
-      setIsSubmitting(false);
-    }
-  }, [fetcher.data, fetcher.state, reset, setError, t]);
+  useFormSubmitFeedback({ fetcher, setError, t, onSuccess: handleSuccess });
 
   const handleFileChange = async (e: React.ChangeEvent<HTMLInputElement>) => {
       const file = e.target.files?.[0];
@@ -91,13 +58,11 @@ export default function ApplicationFormView({
         }
       }
     },
-    onSubmit = async (data: FormData) => {
+    onSubmit = async (data: ApplicationFormOutput) => {
       if (!executeRecaptcha) {
         toast.error(t("toast.recaptcha_not_ready") || "ReCAPTCHA is not ready");
         return;
       }
-
-      setIsSubmitting(true);
 
       try {
         const token = await executeRecaptcha("job_application"),
@@ -118,8 +83,7 @@ export default function ApplicationFormView({
           encType: "multipart/form-data",
           action: window.location.pathname,
         });
-      } catch (e) {
-        setIsSubmitting(false);
+      } catch {
         toast.error(t("toast.error_title") || "Error", {
           description: t("toast.error_retry") || "Failed to send application",
         });
@@ -130,10 +94,7 @@ export default function ApplicationFormView({
     return (
       <div className="flex flex-col items-center justify-center py-12 text-center space-y-6 h-full">
         <div className="w-20 h-20 bg-green-50 rounded-full flex items-center justify-center">
-          <Icon
-            icon="heroicons:check-circle"
-            className="w-10 h-10 text-green-600"
-          />
+          <Icon icon="heroicons:check-circle" className="w-10 h-10 text-green-600" />
         </div>
         <h3 className="text-3xl font-bold text-secondary font-primary">
           {t("careers.applicationReceived") || "تم استلام طلبك بنجاح"}
@@ -143,6 +104,7 @@ export default function ApplicationFormView({
             "شكراً لك على اهتمامك بالانضمام إلى فريقنا. سنقوم بمراجعة طلبك والتواصل معك قريباً."}
         </p>
         <button
+          type="button"
           onClick={onClose}
           className="mt-8 px-8 py-3 bg-secondary hover:bg-secondary/90 text-white rounded-sm transition-colors font-secondary border border-transparent"
         >
@@ -153,7 +115,9 @@ export default function ApplicationFormView({
   }
 
   const errorClass = "border-red-500 bg-red-50/10 focus:ring-red-500",
-    normalClass = "border-secondary/20 focus:ring-side-2";
+    normalClass = "border-secondary/20 focus:ring-side-2",
+    labelClassName = "block text-sm font-medium text-secondary font-secondary",
+    inputClassName = `w-full px-4 py-3 border rounded-sm bg-white text-secondary focus:ring-2 focus:border-transparent outline-none transition-all font-secondary placeholder:text-secondary/30`;
 
   return (
     <fetcher.Form
@@ -162,150 +126,67 @@ export default function ApplicationFormView({
     >
       <div className="grow space-y-6">
         <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-          <div className="space-y-2">
-            <label className="block text-sm font-medium text-secondary font-secondary">
-              {t("form.first_name")} *
-            </label>
-            <input
-              {...register("firstName")}
-              type="text"
-              className={`w-full px-4 py-3 border rounded-sm bg-white text-secondary focus:ring-2 focus:border-transparent outline-none transition-all font-secondary placeholder:text-secondary/30 ${
-                errors.firstName ? errorClass : normalClass
-              }`}
-            />
-            {errors.firstName && (
-              <p className="text-red-500 text-xs font-secondary">
-                {t(`errors.${errors.firstName.message}`)}
-              </p>
-            )}
-          </div>
-
-          <div className="space-y-2">
-            <label className="block text-sm font-medium text-secondary font-secondary">
-              {t("form.last_name")} *
-            </label>
-            <input
-              {...register("lastName")}
-              type="text"
-              className={`w-full px-4 py-3 border rounded-sm bg-white text-secondary focus:ring-2 focus:border-transparent outline-none transition-all font-secondary placeholder:text-secondary/30 ${
-                errors.lastName ? errorClass : normalClass
-              }`}
-            />
-            {errors.lastName && (
-              <p className="text-red-500 text-xs font-secondary">
-                {t(`errors.${errors.lastName.message}`)}
-              </p>
-            )}
-          </div>
-
-          <div className="space-y-2">
-            <label className="block text-sm font-medium text-secondary font-secondary">
-              {t("form.email")} *
-            </label>
-            <input
-              {...register("email")}
-              type="email"
-              className={`w-full px-4 py-3 border rounded-sm bg-white text-secondary focus:ring-2 focus:border-transparent outline-none transition-all font-secondary placeholder:text-secondary/30 ${
-                errors.email ? errorClass : normalClass
-              }`}
-            />
-            {errors.email && (
-              <p className="text-red-500 text-xs font-secondary">
-                {t(`errors.${errors.email.message}`)}
-              </p>
-            )}
-          </div>
-
-          <div className="space-y-2">
-            <label className="block text-sm font-medium text-secondary font-secondary">
-              {t("form.phone")} *
-            </label>
-            <div dir="ltr">
-              <Controller
-                name="phone"
-                control={control}
-                render={({ field }) => (
-                  <PhoneInput
-                    {...field}
-                    international
-                    countryCallingCodeEditable={false}
-                    defaultCountry={defaultCountry as any}
-                    className={`w-full transition-all flex border rounded-sm px-4 py-1.5 [&_input]:outline-none [&_input]:h-full [&_input]:py-2 ${
-                      errors.phone ? errorClass : normalClass
-                    }`}
-                  />
-                )}
-              />
-            </div>
-            {errors.phone && (
-              <p className="text-red-500 text-xs font-secondary">
-                {t(`errors.${errors.phone.message}`)}
-              </p>
-            )}
-          </div>
-        </div>
-
-        <div className="space-y-2">
-          <label className="block text-sm font-medium text-secondary font-secondary">
-            {t("careers.form.resume") || "السيرة الذاتية (PDF)"}
-          </label>
-          <div
-            onClick={() => fileInputRef.current?.click()}
-            className={`border-2 border-dashed rounded-sm p-8 flex flex-col items-center justify-center text-center hover:bg-secondary/5 transition-colors cursor-pointer group ${
-              resumeError ? "border-red-500" : "border-secondary/20"
-            }`}
-          >
-            <Icon
-              icon={
-                resumeFile
-                  ? "heroicons:document-check"
-                  : "heroicons:cloud-arrow-up"
-              }
-              className={`w-12 h-12 mb-3 transition-colors ${
-                resumeFile
-                  ? "text-green-500"
-                  : "text-secondary/40 group-hover:text-side-2"
-              }`}
-            />
-            <p className="text-sm text-secondary/60 font-secondary">
-              {resumeFile
-                ? resumeFile.name
-                : t("careers.form.uploadResumeDesc", {
-                    size: MAXIMUM_PDF_RESUME_SIZE,
-                  }) || "اسحب وأفلت الملف هنا أو انقر للاختيار"}
-            </p>
-            <input
-              ref={fileInputRef}
-              type="file"
-              accept=".pdf"
-              className="hidden"
-              onChange={handleFileChange}
-            />
-          </div>
-          {resumeError && (
-            <p className="text-red-500 text-xs font-secondary">
-              {t(`errors.${resumeError}`)}
-            </p>
-          )}
-        </div>
-
-        <div className="space-y-2">
-          <label className="block text-sm font-medium text-secondary font-secondary">
-            {t("careers.form.coverLetter") || "خطاب التوصية"}
-          </label>
-          <textarea
-            {...register("coverLetter")}
-            rows={4}
-            className="w-full px-4 py-3 border border-secondary/20 rounded-sm bg-white text-secondary focus:ring-2 focus:ring-side-2 focus:border-transparent outline-none transition-all font-secondary resize-none placeholder:text-secondary/30"
+          <IdentityFields
+            register={register}
+            control={control}
+            errors={errors}
+            t={t}
+            defaultCountry={defaultCountry}
+            labelClassName={labelClassName}
+            inputClassName={inputClassName}
+            phoneClassName="w-full min-w-0 transition-all flex border rounded-sm px-4 py-1.5 [&_input]:outline-none [&_input]:h-full [&_input]:py-2"
+            phoneWrapperClassName="phone-input-container min-w-0"
+            errorClass={errorClass}
+            normalClass={normalClass}
+            requiredAsterisk
           />
         </div>
+
+        <UploadDropzone
+          label={t("careers.form.resume") || "السيرة الذاتية (PDF)"}
+          hint={
+            t("careers.form.uploadResumeDesc", {
+              size: MAXIMUM_PDF_RESUME_SIZE,
+            }) || "اسحب وأفلت الملف هنا أو انقر للاختيار"
+          }
+          fileName={resumeFile?.name}
+          error={resumeError ? t(`errors.${resumeError}`) : undefined}
+          icon={
+            <Icon
+              icon={resumeFile ? "heroicons:document-check" : "heroicons:cloud-arrow-up"}
+              className={`w-12 h-12 mb-3 transition-colors ${
+                resumeFile ? "text-green-500" : "text-secondary/40 group-hover:text-side-2"
+              }`}
+            />
+          }
+          inputRef={fileInputRef}
+          onChange={handleFileChange}
+          labelClassName={labelClassName}
+          zoneClassName={`border-2 border-dashed rounded-sm p-8 flex flex-col items-center justify-center text-center hover:bg-secondary/5 transition-colors ${
+            resumeError ? "border-red-500" : "border-secondary/20"
+          }`}
+        />
+
+        <FormField
+          label={t("careers.form.coverLetter") || "خطاب التوصية"}
+          labelClassName={labelClassName}
+        >
+          {({ id }) => (
+            <textarea
+              id={id}
+              {...register("coverLetter")}
+              rows={4}
+              className="w-full px-4 py-3 border border-secondary/20 rounded-sm bg-white text-secondary focus:ring-2 focus:ring-side-2 focus:border-transparent outline-none transition-all font-secondary resize-none placeholder:text-secondary/30"
+            />
+          )}
+        </FormField>
       </div>
 
       <div className="flex items-center justify-between pt-6 pb-5 border-t border-secondary/10 shrink-0">
         <button
           type="button"
           onClick={onBack}
-          className="text-secondary/60 hover:text-secondary font-medium text-xs md:text-lg font-secondary px-4 py-2"
+          className="text-secondary/75 hover:text-secondary font-medium text-xs md:text-lg font-secondary px-4 py-2"
         >
           {t("back") || "رجوع"}
         </button>
@@ -318,10 +199,7 @@ export default function ApplicationFormView({
           className="px-8 py-3 bg-secondary hover:bg-side-2 disabled:opacity-50 disabled:cursor-not-allowed text-white font-bold rounded-sm shadow-md transition-all duration-200 font-secondary text-xs md:text-lg flex items-center gap-2"
         >
           {isSubmitting && (
-            <Icon
-              icon="solar:restart-bold-duotone"
-              className="animate-spin w-5 h-5"
-            />
+            <Icon icon="solar:restart-bold-duotone" className="animate-spin w-5 h-5" />
           )}
           {isSubmitting
             ? t("careers.form.submitting") || "جاري الإرسال..."
