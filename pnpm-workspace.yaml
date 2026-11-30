@@ -4,3 +4,7 @@ allowBuilds:
 onlyBuiltDependencies:
   - better-sqlite3
   - esbuild
+overrides:
+  compression: ^1.8.2
+  morgan: ^1.12.1
+  valibot: ^1.4.2
