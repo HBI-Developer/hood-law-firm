@@ -1,8 +1,31 @@
 .DS_Store
 .env
+.env.*
+!.env.example
 .agent
+.idea/
 /node_modules/
+*.log
+*.local
+*.tsbuildinfo
 
 # React Router
 /.react-router/
 /build/
+/coverage/
+/.stryker-tmp/
+/playwright-report/
+/playwright-report-mobile/
+/test-results/
+/.lighthouseci/
+
+# Sonar scanner workspace; local config/scripts hold credentials
+/.scannerwork/
+/sonar-project.properties
+/sonar-report.sh
+
+# Reports: keep authored docs, ignore generated artifacts
+/reports/*
+!/reports/e2e/
+/reports/e2e/*
+!/reports/e2e/README.md
