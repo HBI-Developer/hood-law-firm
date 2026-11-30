@@ -1,28 +1,28 @@
-import { Link } from "react-router";
-import { useTranslation } from "react-i18next";
-import {
-  Button,
-  Dialog,
-  DialogTrigger,
-  Modal,
-  ModalOverlay,
-} from "react-aria-components";
 import { Icon } from "@iconify/react";
-import { LanguageSwitcher, NavLink } from "../";
+import { Button, Dialog, DialogTrigger, Modal, ModalOverlay } from "react-aria-components";
+import { useTranslation } from "react-i18next";
 import { useSelector } from "react-redux";
+import { Link } from "react-router";
+import { LOGO_BY_LANGUAGE } from "~/assets/logos";
+import { NAV_LINKS, SUPPORTED_LANGUAGES } from "~/constants";
 import type { RootState } from "~/store";
-import { LOGO_BY_LANGUAGE, NAV_LINKS } from "~/constants";
+import LanguageSwitcher from "../LanguageSwitcher";
+import NavLink from "../NavLink";
 
 export default function Header() {
   const { t } = useTranslation(),
-    { locale, direction } = useSelector((state: RootState) => state.language),
+    { locale } = useSelector((state: RootState) => state.language),
+    direction = SUPPORTED_LANGUAGES[locale].direction,
     isRTL = locale === "ar";
 
   return (
     <header
       className={`fixed top-0 left-0 right-0 h-18 z-50 flex items-center border-b border-white/10 bg-primary/70 backdrop-blur-md shadow-sm`}
     >
-      <nav className="container mx-auto px-4 md:px-5 flex items-center justify-between">
+      <nav
+        aria-label={t("nav.main")}
+        className="container mx-auto px-4 md:px-5 flex items-center justify-between"
+      >
         <Link to="/" className="flex items-center h-8">
           <img
             src={`${LOGO_BY_LANGUAGE[locale]}`}

@@ -19,7 +19,7 @@ export default function LoadingScreen({ open }: { open: boolean }) {
         setShouldRender(false);
         setRipples([]);
         isFirstTime.current = false;
-      }, ANIMATION_DURATION());
+      }, ANIMATION_DURATION);
       return () => clearTimeout(timeout);
     }
   }, [open]);

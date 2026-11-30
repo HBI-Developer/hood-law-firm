@@ -1,7 +1,7 @@
 import { useDispatch } from "react-redux";
-import { useLocation, useNavigate } from "react-router";
+import { useMatch, useNavigate, useResolvedPath } from "react-router";
 import { ANIMATION_DURATION } from "~/constants";
-import { isHiddenOverflow, isLoading } from "~/store/slices/loading";
+import { isLoading } from "~/store/slices/loading";
 
 interface Props {
   to: string;
@@ -11,36 +11,28 @@ interface Props {
   onClick?: (e: React.MouseEvent) => void;
 }
 
-export default function NavLink({
-  to,
-  children,
-  className,
-  end,
-  onClick,
-}: Props) {
+export default function NavLink({ to, children, className, end, onClick }: Props) {
   const navigate = useNavigate(),
-    location = useLocation(),
+    resolved = useResolvedPath(to),
+    match = useMatch({ path: resolved.pathname, end: end ?? false }),
+    isActive = Boolean(match),
     dispatch = useDispatch(),
-    isActive = end
-      ? location.pathname === to
-      : location.pathname.startsWith(to),
-    computedClassName =
-      typeof className === "function" ? className({ isActive }) : className,
+    computedClassName = typeof className === "function" ? className({ isActive }) : className,
     handleNavigation = (e: React.MouseEvent) => {
+      // Let the browser handle new-tab / new-window intents.
+      if (e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
+
+      e.preventDefault();
       if (isActive) {
-        e.preventDefault();
         window.scrollTo({ top: 0, behavior: "smooth" });
         return;
       }
 
-      e.preventDefault();
       dispatch(isLoading());
-      dispatch(isHiddenOverflow());
-
       setTimeout(() => {
         onClick?.(e);
-        navigate(to);
-      }, ANIMATION_DURATION());
+        void navigate(to);
+      }, ANIMATION_DURATION);
     };
 
   return (

@@ -5,7 +5,11 @@ export default function getReadingTime(time: number, lang: Locale) {
         return `دقيقة واحدة للقراءة`;
       } else if (time === 2) {
         return `دقيقتان للقراءة`;
-      } else if (time > 2 && time < 11) {
+      } else if (
+        // Stryker disable next-line EqualityOperator: time === 2 is handled above
+        time > 2 &&
+        time < 11
+      ) {
         return `${time} دقائق للقراءة`;
       } else {
         return `${time} دقيقة للقراءة`;

@@ -1,7 +1,5 @@
-import { isValidPhoneNumber } from "react-phone-number-input";
 import z from "zod";
-import arLogo from "~/assets/logo-ar.svg";
-import enLogo from "~/assets/logo-en.svg";
+import { emailField, nameField, phoneField } from "~/utils/validation";
 
 export const NAV_LINKS = [
   { name: "link.home", path: "/" },
@@ -20,13 +18,8 @@ export const LEGAL_LINKS = [
 
 export const PHONE_NUMBER = "249 11 013 0094";
 
-export const ANIMATION_DURATION = () => {
-  return parseInt(
-    getComputedStyle(document.documentElement)
-      .getPropertyValue("--animate-duration")
-      .trim(),
-  );
-};
+/** Matches `--animate-duration` in app.css. */
+export const ANIMATION_DURATION = 300;
 
 export const DEFAULT_LANGUAGE = "en";
 
@@ -34,11 +27,6 @@ export const SUPPORTED_LANGUAGES = {
   ar: { name: "العربية", direction: "rtl" },
   en: { name: "English", direction: "ltr" },
 } as const;
-
-export const LOGO_BY_LANGUAGE = {
-  ar: arLogo,
-  en: enLogo,
-};
 
 export const MAP_LINK = "https://maps.app.goo.gl/TEkAMmnjWA9uwiwS8";
 
@@ -52,29 +40,10 @@ export const JOB_TYPES = {
 } as const;
 
 export const CHECK_CONTACT_FIELDS_SCHEMA = z.object({
-  firstName: z
-    .string()
-    .min(1, { message: "field_required" })
-    .min(2, { message: "too_short_name" })
-    .max(256, { message: "too_long_name" }),
-  lastName: z
-    .string()
-    .min(1, { message: "field_required" })
-    .min(2, { message: "too_short_name" })
-    .max(256, { message: "too_long_name" }),
-  email: z
-    .string()
-    .min(1, { message: "field_required" })
-    .and(z.email({ message: "invalid_email" })),
-  phone: z.preprocess(
-    (val) => (val === undefined ? "" : val),
-    z
-      .string()
-      .min(1, { message: "field_required" })
-      .refine((val) => val && isValidPhoneNumber(val), {
-        message: "invalid_phone",
-      }),
-  ),
+  firstName: nameField,
+  lastName: nameField,
+  email: emailField,
+  phone: phoneField,
   subject: z.string().min(1, { message: "field_required" }),
   message: z
     .string()
@@ -83,47 +52,22 @@ export const CHECK_CONTACT_FIELDS_SCHEMA = z.object({
 });
 
 export const CHECK_JOB_APPLICATION_SCHEMA = z.object({
-  firstName: z
-    .string()
-    .min(1, { message: "field_required" })
-    .min(2, { message: "too_short_name" })
-    .max(256, { message: "too_long_name" }),
-  lastName: z
-    .string()
-    .min(1, { message: "field_required" })
-    .min(2, { message: "too_short_name" })
-    .max(256, { message: "too_long_name" }),
-  email: z
-    .string()
-    .min(1, { message: "field_required" })
-    .and(z.email({ message: "invalid_email" })),
-  phone: z.preprocess(
-    (val) => (val === undefined ? "" : val),
-    z
-      .string()
-      .min(1, { message: "field_required" })
-      .refine((val) => val && isValidPhoneNumber(val), {
-        message: "invalid_phone",
-      }),
-  ),
+  firstName: nameField,
+  lastName: nameField,
+  email: emailField,
+  phone: phoneField,
   resume: z
     .custom<File | null | undefined>()
     .refine(
       (file) =>
-        !file ||
-        (file instanceof File &&
-          file.size <= MAXIMUM_PDF_RESUME_SIZE * 1024 * 1024),
+        !file || (file instanceof File && file.size <= MAXIMUM_PDF_RESUME_SIZE * 1024 * 1024),
       {
         message: "file_too_large",
       },
     )
-    .refine(
-      (file) =>
-        !file || (file instanceof File && file.type === "application/pdf"),
-      {
-        message: "invalid_file_type",
-      },
-    )
+    .refine((file) => !file || (file instanceof File && file.type === "application/pdf"), {
+      message: "invalid_file_type",
+    })
     .optional(),
   coverLetter: z.string().optional(),
 });
