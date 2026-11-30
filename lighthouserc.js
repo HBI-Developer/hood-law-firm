@@ -1,0 +1,37 @@
+/** Lighthouse CI runs against `pnpm start` on :3000 (production build). */
+const pages = [
+  "http://localhost:3000/en",
+  "http://localhost:3000/en/blog",
+  "http://localhost:3000/en/contact",
+  "http://localhost:3000/en/careers",
+  "http://localhost:3000/ar",
+];
+
+export default {
+  ci: {
+    collect: {
+      url: pages,
+      numberOfRuns: 1,
+      settings: {
+        preset: "desktop",
+        onlyCategories: ["performance", "accessibility", "best-practices", "seo"],
+        throttlingMethod: "simulate",
+      },
+    },
+    upload: {
+      target: "filesystem",
+      outputDir: "reports/e2e/lighthouse",
+      reportFilenamePattern: "lighthouse-%%URLID%%.json",
+    },
+    assert: {
+      preset: "lighthouse:recommended",
+      assertions: {
+        "categories:performance": ["warn", { minScore: 0.7 }],
+        "categories:accessibility": ["warn", { minScore: 0.9 }],
+        "first-contentful-paint": ["warn", { maxNumericValue: 2500 }],
+        "largest-contentful-paint": ["warn", { maxNumericValue: 3000 }],
+        "cumulative-layout-shift": ["warn", { maxNumericValue: 0.1 }],
+      },
+    },
+  },
+};
