@@ -2,20 +2,21 @@
 command = "pnpm run build"
 publish = "build/client"
 
+[build.environment]
+NODE_VERSION = "24"
+
 [dev]
 command = "pnpm dev"
 
 [functions]
-directory = "build/server"
-included_files = ["hoodbinadel"]
+included_files = ["app/databases/hoodbinadel"]
 
-[[redirects]]
-from = "/*"
-to = "/.netlify/functions/server"
-status = 200
+[[headers]]
+  for = "/assets/*"
+  [headers.values]
+    Cache-Control = "public, max-age=31536000, immutable"
 
-[[redirects]]
-from = "/*.data"
-to = "/.netlify/functions/server"
-force = true
-status = 200
+[[headers]]
+  for = "/fonts/*"
+  [headers.values]
+    Cache-Control = "public, max-age=31536000, immutable"
