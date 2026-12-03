@@ -24,6 +24,10 @@
 /sonar-project.properties
 /sonar-report.sh
 
+# Editorial seeds and SQLiteStudio session files stay local
+/articles-seed/
+*.sqbpro
+
 # Reports: keep authored docs, ignore generated artifacts
 /reports/*
 !/reports/e2e/
