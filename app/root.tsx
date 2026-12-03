@@ -15,8 +15,10 @@ import {
   ScrollRestoration,
   useRouteLoaderData,
 } from "react-router";
+import "react-phone-number-input/style.css";
 import type { Route } from "./+types/root";
 import "./app.css";
+import "./icons";
 import { LanguageManager } from "./components";
 import { DEFAULT_LANGUAGE, SUPPORTED_LANGUAGES } from "./constants";
 import { localeCookie } from "./cookies.server";
