@@ -45,7 +45,7 @@ describe("constants", () => {
       { name: "footer.privacy_policy", path: "/legal/privacy-policy" },
       { name: "footer.cookies_policy", path: "/legal/cookies-policy" },
     ]);
-    expect(PHONE_NUMBER).toBe("249 11 013 0094");
+    expect(PHONE_NUMBER).toBe("966 00 000 0000");
     expect(MAP_LINK).toBe("https://maps.app.goo.gl/TEkAMmnjWA9uwiwS8");
     expect(EMBED_MAP_LINK).toContain("google.com/maps/embed?");
     expect(SUPPORTED_LANGUAGES).toEqual({

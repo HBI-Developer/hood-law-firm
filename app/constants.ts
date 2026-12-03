@@ -16,7 +16,7 @@ export const LEGAL_LINKS = [
   { name: "footer.cookies_policy", path: "/legal/cookies-policy" },
 ];
 
-export const PHONE_NUMBER = "249 11 013 0094";
+export const PHONE_NUMBER = "966 00 000 0000";
 
 /** Matches `--animate-duration` in app.css. */
 export const ANIMATION_DURATION = 300;
