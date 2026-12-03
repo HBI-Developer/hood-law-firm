@@ -7,7 +7,15 @@
     "defaultBranch": "main"
   },
   "files": {
-    "includes": ["**", "!**/.react-router", "!**/build", "!**/coverage", "!**/playwright-report"]
+    "includes": [
+      "**",
+      "!**/.react-router",
+      "!**/.netlify",
+      "!**/build",
+      "!**/coverage",
+      "!**/playwright-report",
+      "!**/reports"
+    ]
   },
   "css": {
     "parser": {
