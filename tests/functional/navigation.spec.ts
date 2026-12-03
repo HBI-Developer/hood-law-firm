@@ -54,9 +54,9 @@ test.describe("Navigation and routing", () => {
     await expect(cta).toBeVisible();
   });
 
-  test("unknown service slug renders the in-page not-found view", async ({ page }) => {
-    await gotoLocalized(page, "/service/no-such-service");
-    await expect(page.locator("main")).toContainText(/not found|غير موجود/i);
+  test("unknown service slug shows the not-found page", async ({ page }) => {
+    await page.goto("/en/service/no-such-service");
+    await expect(page.locator("body")).toContainText(/404|not found/i);
   });
 
   test("mobile menu opens, navigates and closes", async ({ page }) => {

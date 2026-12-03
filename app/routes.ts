@@ -7,7 +7,7 @@ export default [
     route("services", "routes/services/index.tsx"),
     route("service/:slug", "routes/service/index.tsx"),
     route("contact", "routes/contact/index.tsx"),
-    route("blog/:category?/:page?", "routes/blog/index.tsx"),
+    route("blog/:page?", "routes/blog/index.tsx"),
     route("article/:slug", "routes/article/index.tsx"),
     route("careers/:page?", "routes/careers/index.tsx"),
     route("legal/:slug", "routes/legal/index.tsx"),

@@ -1,17 +1,15 @@
-import { useTranslation } from "react-i18next";
 import { useSelector } from "react-redux";
-import type { ArticleWithCategory } from "~/classes/type";
 import { NavLink } from "~/components";
 import type { RootState } from "~/store";
+import type { ArticleRecord } from "~/types";
 import getArticleSummary from "../../functions/getArticleSummary";
 
 interface Props {
-  article: ArticleWithCategory;
+  article: ArticleRecord;
 }
 
 export default function ArticleCard({ article }: Props) {
   const summary = getArticleSummary(article.content),
-    { t } = useTranslation(),
     locale = useSelector((state: RootState) => state.language.locale);
 
   return (
@@ -27,9 +25,6 @@ export default function ArticleCard({ article }: Props) {
           loading="lazy"
           decoding="async"
         />
-        <div className="absolute top-4 right-4 bg-primary text-secondary px-3 py-1 rounded-full text-xs font-bold">
-          {t(`blog.category.${article.categoryDetails?.category}`)}
-        </div>
       </div>
       <div className="p-6 flex flex-col grow">
         <div className="text-gray-500 text-xs mb-2">

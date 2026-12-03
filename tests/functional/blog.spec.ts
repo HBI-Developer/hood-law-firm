@@ -1,27 +1,26 @@
 import { expect, gotoLocalized, test } from "../fixtures";
 
 test.describe("Blog and article flows", () => {
-  test("blog index lists articles and category filters", async ({ page }) => {
+  test("blog index lists all articles", async ({ page }) => {
     await gotoLocalized(page, "/blog");
     await expect(page.getByRole("heading", { name: /office blog/i })).toBeVisible();
-    await expect(page.locator('a[href="/en/blog/1"]')).toBeVisible();
     await expect(page.locator("article, [class*='grid'] a").first()).toBeVisible();
   });
 
-  test("empty category shows the empty state", async ({ page }) => {
-    await gotoLocalized(page, "/blog/1");
-    await expect(page.getByText(/no articles in this section/i)).toBeVisible();
-  });
-
-  test("Arabic blog paginates 12 articles", async ({ page }) => {
+  test("Arabic blog paginates articles", async ({ page }) => {
     await gotoLocalized(page, "/blog", "ar");
-    await expect(page.locator('a[href="/ar/blog/3/2"]')).toBeVisible();
-    await page.locator('a[href="/ar/blog/3/2"]').click();
-    await expect(page).toHaveURL(/\/ar\/blog\/3\/2$/);
+    await expect(page.locator('a[href="/ar/blog/2"]')).toBeVisible();
+    await page.locator('a[href="/ar/blog/2"]').click();
+    await expect(page).toHaveURL(/\/ar\/blog\/2$/);
   });
 
   test("invalid page number redirects to the blog index", async ({ page }) => {
-    await gotoLocalized(page, "/blog/3/not-a-number");
+    await gotoLocalized(page, "/blog/not-a-number");
+    await expect(page).toHaveURL(/\/en\/blog$/);
+  });
+
+  test("out-of-range page redirects to the blog index", async ({ page }) => {
+    await gotoLocalized(page, "/blog/5");
     await expect(page).toHaveURL(/\/en\/blog$/);
   });
 

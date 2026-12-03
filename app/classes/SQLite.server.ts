@@ -1,10 +1,8 @@
-import { and, asc, count, desc, eq, gt, type InferSelectModel, isNull, lt, or } from "drizzle-orm";
-import { DEFAULT_BLOG_CATEGORY } from "~/constants";
+import { and, asc, count, desc, eq, gt, type InferSelectModel, lt } from "drizzle-orm";
 import { db } from "~/databases/config.server";
 import {
   articles,
   awards,
-  blogCategories,
   careers,
   legal,
   services,
@@ -12,14 +10,8 @@ import {
   team,
   testimonials,
 } from "~/databases/schema";
-import type { ArticleWithCategory, HoodDatabase } from "./type";
-
-/** The default feed includes uncategorized articles; specific feeds do not. */
-function categoryFilter(category: number) {
-  return category === Number(DEFAULT_BLOG_CATEGORY)
-    ? or(eq(articles.category, category), isNull(articles.category))
-    : eq(articles.category, category);
-}
+import type { TeamMember } from "~/types";
+import type { ArticleWithAuthor, HoodDatabase } from "./type";
 
 async function findAdjacentArticle(lang: Locale, time: number, previous: boolean) {
   let article: InferSelectModel<typeof articles> | undefined,
@@ -85,13 +77,20 @@ export default class SQLite implements HoodDatabase {
   }
 
   async getTeams(lang: Locale) {
-    let collection: Array<InferSelectModel<typeof team>> = [],
+    let collection: Array<TeamMember> = [],
       error = false;
 
     try {
-      collection = await db.query.team.findMany({
-        where: eq(team.lang, lang),
-      });
+      // The table holds both locales per member, so resolve the requested
+      // language here instead of filtering on a language column.
+      const result = await db.select().from(team);
+      collection = result.map((member) => ({
+        id: member.id,
+        job: member.job,
+        image: member.image,
+        name: lang === "ar" ? member.nameAr : (member.nameEn ?? member.nameAr),
+        bio: lang === "ar" ? member.bioAr : (member.bioEn ?? member.bioAr),
+      }));
     } catch (_) {
       error = true;
     }
@@ -157,20 +156,12 @@ export default class SQLite implements HoodDatabase {
     }
   }
 
-  async getArticleCategories(_lang: Locale) {
-    try {
-      return [await db.select().from(blogCategories), false] as const;
-    } catch {
-      return [[], true] as readonly [Array<InferSelectModel<typeof blogCategories>>, boolean];
-    }
-  }
-
-  async getArticleCount(lang: Locale, category: number) {
+  async getArticleCount(lang: Locale) {
     try {
       const [{ value }] = await db
         .select({ value: count() })
         .from(articles)
-        .where(and(eq(articles.lang, lang), categoryFilter(category)));
+        .where(eq(articles.lang, lang));
 
       return [value || 0, false] as const;
     } catch {
@@ -178,13 +169,10 @@ export default class SQLite implements HoodDatabase {
     }
   }
 
-  async getArticles(lang: Locale, category: number, limit: number, offset: number) {
+  async getArticles(lang: Locale, limit: number, offset: number) {
     try {
       const result = await db.query.articles.findMany({
-        where: and(eq(articles.lang, lang), categoryFilter(category)),
-        with: {
-          categoryDetails: true,
-        },
+        where: eq(articles.lang, lang),
         orderBy: [desc(articles.createdAt)],
         limit,
         offset,
@@ -192,19 +180,19 @@ export default class SQLite implements HoodDatabase {
 
       return [result, false] as const;
     } catch {
-      return [[], true] as readonly [Array<ArticleWithCategory>, boolean];
+      return [[], true] as readonly [Array<InferSelectModel<typeof articles>>, boolean];
     }
   }
 
   async getArticle(lang: Locale, slug: string) {
-    let article: ArticleWithCategory | undefined,
+    let article: ArticleWithAuthor | undefined,
       error = false;
 
     try {
       article = await db.query.articles.findFirst({
         where: and(eq(articles.slug, slug || ""), eq(articles.lang, lang || "ar")),
         with: {
-          categoryDetails: true,
+          authorDetails: true,
         },
       });
     } catch (_) {

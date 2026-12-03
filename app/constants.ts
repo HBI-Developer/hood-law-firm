@@ -77,5 +77,3 @@ export const MAXIMUM_PDF_RESUME_SIZE = 5; // in Megabytes
 export const ARTICLES_IN_PAGE = 6;
 
 export const CAREERS_IN_PAGE = 10;
-
-export const DEFAULT_BLOG_CATEGORY = "3";

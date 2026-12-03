@@ -1,14 +1,12 @@
 import { useSelector } from "react-redux";
-import { NavLink, useLoaderData, useParams } from "react-router";
-import { DEFAULT_BLOG_CATEGORY } from "~/constants";
+import { NavLink, useLoaderData } from "react-router";
 import type { RootState } from "~/store";
 import getPaginationRange from "../../functions/getPaginationRange";
 import type { loader } from "../../index";
 
 export default function BlogPagination() {
   const { totalPages, currentPage } = useLoaderData<typeof loader>(),
-    locale = useSelector((state: RootState) => state.language.locale),
-    params = useParams();
+    locale = useSelector((state: RootState) => state.language.locale);
 
   if (totalPages <= 1) return null;
 
@@ -30,7 +28,7 @@ export default function BlogPagination() {
         return (
           <NavLink
             key={page}
-            to={`/${locale}/blog/${params.category || DEFAULT_BLOG_CATEGORY}/${page}`}
+            to={`/${locale}/blog/${page}`}
             className={`w-12 h-12 flex items-center justify-center rounded-xl font-bold transition-all duration-300 ${
               currentPage === page
                 ? "bg-side-2 text-secondary shadow-lg transform scale-110"

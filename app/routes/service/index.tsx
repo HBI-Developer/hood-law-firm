@@ -1,5 +1,5 @@
 import { useTranslation } from "react-i18next";
-import { data, type LoaderFunctionArgs, useLoaderData, useParams } from "react-router";
+import { data, type LoaderFunctionArgs, useLoaderData } from "react-router";
 import { hooddb } from "~/constants.server";
 import { getFixedT } from "~/i18n/server";
 import { createMeta } from "~/utils/meta";
@@ -9,7 +9,6 @@ import {
   ErrorView,
   FaqSection,
   FeaturesSection,
-  NotFoundView,
   OverviewSection,
   ServiceHero,
   WhyChooseUsSection,
@@ -27,8 +26,13 @@ type FAQs = Array<{ question: string; answer: string }>;
 export const loader = async ({ request, params, url }: LoaderFunctionArgs) => {
   const t = await getFixedT(request, url),
     { lang, slug } = params as { lang: Locale; slug: string },
-    [service, serviceError] = await hooddb.getService(lang || "en", slug),
-    features: Features = JSON.parse(service?.features || "[]"),
+    [service, serviceError] = await hooddb.getService(lang || "en", slug);
+
+  if (!service && !serviceError) {
+    throw data({ message: "Not Found" }, { status: 404 });
+  }
+
+  const features: Features = JSON.parse(service?.features || "[]"),
     processSteps: ProcessSteps = JSON.parse(service?.process || "[]"),
     whyChooseUs: WhyChooseUs = JSON.parse(service?.reasons || "[]"),
     faqs: FAQs = JSON.parse(service?.faq || "[]");
@@ -50,19 +54,14 @@ export const loader = async ({ request, params, url }: LoaderFunctionArgs) => {
 export const meta = createMeta;
 
 export default function Service() {
-  const { service, serviceError } = useLoaderData<typeof loader>(),
+  const { serviceError } = useLoaderData<typeof loader>(),
     { t } = useTranslation(),
-    { lang } = useParams(),
     handleRetry = () => {
       window.location.reload();
     };
 
   if (serviceError) {
     return <ErrorView onRetry={handleRetry} t={t} />;
-  }
-
-  if (!service) {
-    return <NotFoundView lang={lang || "en"} t={t} />;
   }
 
   return (

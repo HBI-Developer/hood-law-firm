@@ -4,7 +4,6 @@ import {
   CAREERS_IN_PAGE,
   CHECK_CONTACT_FIELDS_SCHEMA,
   CHECK_JOB_APPLICATION_SCHEMA,
-  DEFAULT_BLOG_CATEGORY,
   DEFAULT_LANGUAGE,
   EMBED_MAP_LINK,
   JOB_TYPES,
@@ -58,7 +57,6 @@ describe("constants", () => {
     expect(MAXIMUM_PDF_RESUME_SIZE).toBe(5);
     expect(ARTICLES_IN_PAGE).toBe(6);
     expect(CAREERS_IN_PAGE).toBe(10);
-    expect(DEFAULT_BLOG_CATEGORY).toBe("3");
   });
 
   it("validates contact submissions", () => {

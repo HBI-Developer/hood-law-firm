@@ -1,11 +1,6 @@
 import { relations } from "drizzle-orm";
 import { integer, sqliteTable, text, uniqueIndex } from "drizzle-orm/sqlite-core";
 
-export const blogCategories = sqliteTable("blog_categories", {
-  id: integer("id").primaryKey({ autoIncrement: true }),
-  category: text("category").notNull(),
-});
-
 export const articles = sqliteTable("articles", {
   id: integer("id").primaryKey({ autoIncrement: true }),
   title: text("title").notNull(),
@@ -15,7 +10,7 @@ export const articles = sqliteTable("articles", {
   lang: text("lang").notNull().default("en"),
   createdAt: integer("created_at").notNull(),
   modifiedAt: integer("modified_at").notNull(),
-  category: integer("category").references(() => blogCategories.id),
+  author: integer("author").references(() => team.id),
   views: integer("views").default(0),
 });
 
@@ -85,10 +80,12 @@ export const services = sqliteTable(
 export const team = sqliteTable("team", {
   id: integer("id").primaryKey({ autoIncrement: true }),
   job: integer("job").notNull(),
-  name: text("name").notNull(),
+  nameAr: text("name_ar").notNull(),
+  nameEn: text("name_en"),
   image: text("image").notNull(),
-  bio: text("bio").notNull(),
-  lang: text("lang").notNull().default("en"),
+  // Legacy DDL declares INTEGER, but the stored bios are text.
+  bioAr: text("bio_ar").notNull(),
+  bioEn: text("bio_en"),
 });
 
 export const testimonials = sqliteTable("testimonials", {
@@ -99,13 +96,9 @@ export const testimonials = sqliteTable("testimonials", {
   lang: text("lang").notNull().default("en"),
 });
 
-export const blogCategoriesRelations = relations(blogCategories, ({ many }) => ({
-  articles: many(articles),
-}));
-
 export const articlesRelations = relations(articles, ({ one }) => ({
-  categoryDetails: one(blogCategories, {
-    fields: [articles.category],
-    references: [blogCategories.id],
+  authorDetails: one(team, {
+    fields: [articles.author],
+    references: [team.id],
   }),
 }));

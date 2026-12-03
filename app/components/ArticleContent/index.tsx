@@ -26,12 +26,34 @@ function readableInlineColor(color: string): string {
   return `#${[r, g, b].map((value) => value.toString(16).padStart(2, "0")).join("")}`;
 }
 
-export default function ArticleContent({ contentJson }: { contentJson: string }) {
+export default function ArticleContent({
+  contentJson,
+  direction = "ltr",
+}: {
+  contentJson: string;
+  direction?: "ltr" | "rtl";
+}) {
+  const isRtl = direction === "rtl";
+
+  /** Tiptap stores alignment in LTR terms; translate it for RTL content. */
+  const resolveTextAlign = (value?: string | null): React.CSSProperties["textAlign"] => {
+    if (isRtl && value === "left") return "right";
+    if (!isRtl && value === "right") return "left";
+    if (value === "left" || value === "right" || value === "center" || value === "justify") {
+      return value;
+    }
+    return isRtl ? "right" : "left";
+  };
+
   try {
     const doc = JSON.parse(contentJson) as ArticleDocument;
 
     if (doc?.type !== "doc" || !Array.isArray(doc.content)) {
-      return <div className="prose max-w-none">{contentJson}</div>;
+      return (
+        <div className="prose max-w-none" dir={direction}>
+          {contentJson}
+        </div>
+      );
     }
 
     // The page already owns the h1; shift article headings to start at h2.
@@ -117,9 +139,13 @@ export default function ArticleContent({ contentJson }: { contentJson: string })
 
       switch (node.type) {
         case "paragraph": {
-          const textAlign = node.attrs?.textAlign || "left";
           return (
-            <p key={key} className="mb-4 text-gray-800 leading-relaxed" style={{ textAlign }}>
+            <p
+              key={key}
+              className="mb-4 text-gray-800 leading-relaxed"
+              dir={node.attrs?.dir ?? undefined}
+              style={{ textAlign: resolveTextAlign(node.attrs?.textAlign) }}
+            >
               {node.content?.map((c, i) => renderNode(c, i)) || <br />}
             </p>
           );
@@ -140,7 +166,8 @@ export default function ArticleContent({ contentJson }: { contentJson: string })
             <Tag
               key={key}
               className={headingClasses[Tag as keyof typeof headingClasses] || ""}
-              style={{ textAlign: node.attrs?.textAlign || "left" }}
+              dir={node.attrs?.dir ?? undefined}
+              style={{ textAlign: resolveTextAlign(node.attrs?.textAlign) }}
             >
               {node.content?.map((c, i) => renderNode(c, i))}
             </Tag>
@@ -222,13 +249,17 @@ export default function ArticleContent({ contentJson }: { contentJson: string })
     };
 
     return (
-      <div className="prose prose-lg max-w-none">
+      <div className="prose prose-lg max-w-none" dir={direction}>
         {doc.content.map((node, i) => renderNode(node, i))}
       </div>
     );
   } catch (e) {
     console.log(e);
 
-    return <div className="prose max-w-none">{contentJson}</div>;
+    return (
+      <div className="prose max-w-none" dir={direction}>
+        {contentJson}
+      </div>
+    );
   }
 }

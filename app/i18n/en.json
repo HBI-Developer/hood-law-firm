@@ -152,17 +152,12 @@
     }
   },
   "blog": {
-    "description": "Explore our knowledge hub where legal expertise meets multimedia. Stay updated with the latest firm news, watch in-depth visual legal analysis on our Video Blog, and listen to professional discussions via our Podcast. We provide specialized articles designed to enhance legal awareness and cover legislative updates with clarity and professional rigor.",
+    "description": "Explore our knowledge hub where legal expertise meets clear, practical insight. Stay updated with the latest firm news and legal awareness articles covering legislative updates with clarity and professional rigor.",
     "heading": "Office Blog",
     "describe": "Follow the latest legal news and awareness articles provided by the experts at Hood bin Adel Law Firm.",
     "loading": "Loading",
-    "noArticle": "There are currently no articles in this section.",
-    "noArticleMessage": "Please choose another section or come back later.",
-    "category": {
-      "video": "Video",
-      "audio": "Audio",
-      "news": "Office News"
-    }
+    "noArticle": "There are currently no articles.",
+    "noArticleMessage": "Please come back later."
   },
   "article": {
     "last_modified": "Last modified",

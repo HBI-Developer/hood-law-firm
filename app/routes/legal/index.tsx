@@ -1,6 +1,5 @@
 import { Icon } from "@iconify/react";
 import { type RefObject, useRef } from "react";
-import { useTranslation } from "react-i18next";
 import { useSelector } from "react-redux";
 import { data, type LoaderFunctionArgs, useLoaderData } from "react-router";
 import { ArticleContent, ReadingProgressBar } from "~/components";
@@ -16,9 +15,18 @@ export const loader = async ({ request, params, url }: LoaderFunctionArgs) => {
     { lang, slug } = params as { lang: Locale; slug: string },
     [article, error] = await hooddb.getLegal(lang, slug);
 
+  if (error) {
+    throw data({ message: "Internal Error" }, { status: 500 });
+  }
+
+  if (!article) {
+    throw data({ message: "Not Found" }, { status: 404 });
+  }
+
   return data({
-    article: article && !error ? article : null,
-    readingTime: article && !error ? calculateReadingTime(article.content) : 0,
+    article,
+    readingTime: calculateReadingTime(article.content),
+    direction: lang === "ar" ? ("rtl" as const) : ("ltr" as const),
     metaTags: pageMetaTags(t, ` | ${t("footer.terms")}`, t("about.description")),
   });
 };
@@ -26,18 +34,9 @@ export const loader = async ({ request, params, url }: LoaderFunctionArgs) => {
 export const meta = createMeta;
 
 export default function TermsAndConditions() {
-  const { article, readingTime } = useLoaderData<typeof loader>(),
-    { t } = useTranslation(),
+  const { article, readingTime, direction } = useLoaderData<typeof loader>(),
     locale = useSelector((state: RootState) => state.language.locale),
     articleContentRef = useRef<HTMLElement>(null);
-
-  if (!article) {
-    return (
-      <div className="flex items-center justify-center min-h-[60vh] text-gray-500">
-        {t("blog.noArticle")}
-      </div>
-    );
-  }
 
   return (
     <div className="bg-gray-50 min-h-screen">
@@ -60,7 +59,7 @@ export default function TermsAndConditions() {
 
       <div className="max-w-4xl mx-auto px-6 py-12">
         <article ref={articleContentRef} className="bg-white rounded-lg shadow-sm p-8 md:p-12">
-          <ArticleContent contentJson={article.content} />
+          <ArticleContent contentJson={article.content} direction={direction} />
         </article>
       </div>
     </div>

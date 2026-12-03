@@ -32,6 +32,7 @@ export interface ArticleNode {
   marks?: ArticleMark[];
   content?: ArticleNode[];
   attrs?: {
+    dir?: string | null;
     textAlign?: "left" | "right" | "center" | "justify";
     level?: number;
     start?: number;
@@ -47,5 +48,8 @@ export interface ArticleDocument {
 }
 
 export type ArticleRecord = InferSelectModel<typeof articles>;
-export type TeamMember = InferSelectModel<typeof team>;
+export type TeamMember = Pick<InferSelectModel<typeof team>, "id" | "job" | "image"> & {
+  name: string;
+  bio: string;
+};
 export type ServiceItem = InferSelectModel<typeof services>;

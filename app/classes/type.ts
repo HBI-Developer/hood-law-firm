@@ -2,7 +2,6 @@ import type { InferSelectModel } from "drizzle-orm";
 import type {
   articles,
   awards,
-  blogCategories,
   careers,
   legal,
   services,
@@ -10,9 +9,10 @@ import type {
   team,
   testimonials,
 } from "~/databases/schema";
+import type { TeamMember } from "~/types";
 
-export interface ArticleWithCategory extends InferSelectModel<typeof articles> {
-  categoryDetails?: InferSelectModel<typeof blogCategories> | null;
+export interface ArticleWithAuthor extends InferSelectModel<typeof articles> {
+  authorDetails?: InferSelectModel<typeof team> | null;
 }
 
 export interface HoodDatabase {
@@ -24,7 +24,7 @@ export interface HoodDatabase {
     lang: Locale,
   ): Promise<readonly [Array<InferSelectModel<typeof testimonials>>, boolean]>;
 
-  getTeams(lang: Locale): Promise<readonly [Array<InferSelectModel<typeof team>>, boolean]>;
+  getTeams(lang: Locale): Promise<readonly [Array<TeamMember>, boolean]>;
 
   getServices(lang: Locale): Promise<readonly [Array<InferSelectModel<typeof services>>, boolean]>;
 
@@ -41,23 +41,18 @@ export interface HoodDatabase {
     offset: number,
   ): Promise<readonly [Array<InferSelectModel<typeof careers>>, boolean]>;
 
-  getArticleCategories(
-    lang: Locale,
-  ): Promise<readonly [Array<InferSelectModel<typeof blogCategories>>, boolean]>;
-
-  getArticleCount(lang: Locale, category: number): Promise<readonly [number, boolean]>;
+  getArticleCount(lang: Locale): Promise<readonly [number, boolean]>;
 
   getArticles(
     lang: Locale,
-    category: number,
     limit: number,
     offset: number,
-  ): Promise<readonly [Array<ArticleWithCategory>, boolean]>;
+  ): Promise<readonly [Array<InferSelectModel<typeof articles>>, boolean]>;
 
   getArticle(
     lang: Locale,
     slug: string,
-  ): Promise<readonly [ArticleWithCategory | undefined, boolean]>;
+  ): Promise<readonly [ArticleWithAuthor | undefined, boolean]>;
 
   getPrevArticle(
     lang: Locale,

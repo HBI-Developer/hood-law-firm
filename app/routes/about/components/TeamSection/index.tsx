@@ -1,49 +1,25 @@
 import { Icon as Iconify } from "@iconify/react";
-import type { InferSelectModel } from "drizzle-orm";
-import { type KeenSliderPlugin, useKeenSlider } from "keen-slider/react";
-import { useCallback, useEffect, useRef, useState } from "react";
+import Autoplay from "embla-carousel-autoplay";
+import useEmblaCarousel from "embla-carousel-react";
+import { useCallback, useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { useFetcher, useLoaderData } from "react-router";
-import type { team } from "~/databases/schema";
-import "keen-slider/keen-slider.min.css";
+import { useEmblaAutoplayReset } from "~/hooks/useEmblaAutoplayReset";
+import { useEmblaWheel } from "~/hooks/useEmblaWheel";
 import type { TeamMember } from "~/types";
 
 type Category = 1 | 2; // 1 => "consultants", 2 => "admins"
 
 const getJob = (job: number) => {
-    switch (job) {
-      case 1:
-        return "admin";
-      case 2:
-        return "consultant";
-      default:
-        return;
-    }
-  },
-  wheelPlugin: KeenSliderPlugin = (slider) => {
-    const handleWheel = (e: WheelEvent) => {
-      e.preventDefault();
-      const delta = e.deltaX !== 0 ? e.deltaX : e.deltaY;
-      delta > 0 ? slider.next() : slider.prev();
-    };
-    slider.on("created", () => {
-      slider.container.addEventListener("wheel", handleWheel, {
-        passive: false,
-      });
-    });
-  },
-  autoplayPlugin: KeenSliderPlugin = (slider) => {
-    let timeout: ReturnType<typeof setTimeout>;
-    const clear = () => clearTimeout(timeout),
-      next = () => {
-        clear();
-        timeout = setTimeout(() => slider.next(), 7000);
-      };
-    slider.on("created", next);
-    slider.on("animationEnded", next);
-    slider.on("updated", next);
-    slider.on("destroyed", clear);
-  };
+  switch (job) {
+    case 1:
+      return "admin";
+    case 2:
+      return "consultant";
+    default:
+      return;
+  }
+};
 
 export default function TeamSection() {
   const { t, i18n } = useTranslation(),
@@ -51,7 +27,6 @@ export default function TeamSection() {
     [activeTab, setActiveTab] = useState<Category>(1),
     [currentSlide, setCurrentSlide] = useState(0),
     [loaded, setLoaded] = useState(false),
-    sliderKeyRef = useRef(0),
     loaderData = useLoaderData(),
     fetcher = useFetcher(),
     TEAM_DATA = fetcher.data?.team ?? loaderData.team ?? [],
@@ -66,35 +41,20 @@ export default function TeamSection() {
     changeTeam = useCallback(() => {
       setCurrentTeam(TEAM_DATA.filter((member: TeamMember) => member.job === activeTab));
     }, [TEAM_DATA, activeTab]),
-    [sliderRef, instanceRef] = useKeenSlider<HTMLDivElement>(
+    [emblaRef, emblaApi] = useEmblaCarousel(
       {
         loop: true,
-        rtl: isRtl,
-        initial: 0,
-        drag: true,
-        slides: {
-          perView: 1,
-          spacing: 0,
-        },
-        slideChanged(s) {
-          setCurrentSlide(s.track.details.rel);
-        },
-        created() {
-          setLoaded(true);
-        },
+        align: "start",
+        direction: isRtl ? "rtl" : "ltr",
       },
-      [wheelPlugin, autoplayPlugin],
+      [Autoplay({ delay: 7000, stopOnInteraction: false })],
     ),
     handleTabChange = (cat: Category) => {
       setActiveTab(cat);
     };
 
-  // biome-ignore lint/correctness/useExhaustiveDependencies: remount the slider when the category tab changes
-  useEffect(() => {
-    sliderKeyRef.current += 1;
-    setCurrentSlide(0);
-    setLoaded(false);
-  }, [activeTab]);
+  useEmblaWheel(emblaApi, "prefer-x");
+  useEmblaAutoplayReset(emblaApi);
 
   useEffect(() => {
     changeTeam();
@@ -102,10 +62,26 @@ export default function TeamSection() {
 
   // biome-ignore lint/correctness/useExhaustiveDependencies: reset to the first slide whenever the filtered team changes
   useEffect(() => {
-    if (instanceRef.current && loaded) {
-      instanceRef.current.moveToIdx(0);
-    }
-  }, [currentTeam, loaded, instanceRef]);
+    setCurrentSlide(0);
+    emblaApi?.scrollTo(0, true);
+  }, [activeTab, currentTeam, emblaApi]);
+
+  useEffect(() => {
+    if (!emblaApi) return;
+
+    setLoaded(true);
+
+    const syncSlide = () => setCurrentSlide(emblaApi.selectedScrollSnap());
+
+    syncSlide();
+    emblaApi.on("select", syncSlide);
+    emblaApi.on("reInit", syncSlide);
+
+    return () => {
+      emblaApi.off("select", syncSlide);
+      emblaApi.off("reInit", syncSlide);
+    };
+  }, [emblaApi]);
 
   return (
     <section className="py-16 md:py-24 bg-[#FDFDFD] overflow-hidden">
@@ -173,47 +149,49 @@ export default function TeamSection() {
           </div>
         ) : (
           <>
-            <div ref={sliderRef} key={`slider-${sliderKeyRef.current}`} className="keen-slider">
-              {currentTeam.map((member: InferSelectModel<typeof team>, idx: number) => (
-                <div key={member.id} className="keen-slider__slide px-2">
-                  <div className="flex flex-col lg:flex-row items-center gap-8 lg:gap-14 bg-white p-6 md:p-14 rounded-3xl border border-secondary/5 shadow-sm">
-                    <div
-                      className={`w-full lg:w-1/3 aspect-4/5 rounded-2xl overflow-hidden transition-all duration-1000 ${
-                        currentSlide === idx ? "opacity-100 scale-100" : "opacity-0 scale-95"
-                      }`}
-                    >
-                      <img
-                        src={member.image}
-                        alt={member.name}
-                        className="w-full h-full object-cover"
-                        loading="lazy"
-                        decoding="async"
-                      />
-                    </div>
+            <div ref={emblaRef} key={`slider-${i18n.language}`} className="embla">
+              <div className="embla__container">
+                {currentTeam.map((member: TeamMember, idx: number) => (
+                  <div key={member.id} className="embla__slide px-2">
+                    <div className="flex flex-col lg:flex-row items-center gap-8 lg:gap-14 bg-white p-6 md:p-14 rounded-3xl border border-secondary/5 shadow-sm">
+                      <div
+                        className={`w-full lg:w-1/3 aspect-4/5 rounded-2xl overflow-hidden transition-all duration-1000 ${
+                          currentSlide === idx ? "opacity-100 scale-100" : "opacity-0 scale-95"
+                        }`}
+                      >
+                        <img
+                          src={member.image}
+                          alt={member.name}
+                          className="w-full h-full object-cover"
+                          loading="lazy"
+                          decoding="async"
+                        />
+                      </div>
 
-                    <div
-                      className={`w-full lg:w-2/3 space-y-4 md:space-y-6 text-center lg:text-start transition-all duration-1000 ${
-                        currentSlide === idx
-                          ? "opacity-100 translate-x-0"
-                          : "opacity-0 ltr:translate-x-12 rtl:-translate-x-12"
-                      }`}
-                    >
-                      <span className="inline-block text-side-2-ink font-primary max-md:text-[15px] text-[10px] md:text-xs font-bold tracking-[0.2em] uppercase px-3 py-1 border border-side-2/20 rounded-full">
-                        {t(`about.team.${getJob(member.job)}`)}
-                      </span>
-                      <h3 className="text-secondary text-3xl md:text-5xl font-primary font-bold">
-                        {member.name}
-                      </h3>
+                      <div
+                        className={`w-full lg:w-2/3 space-y-4 md:space-y-6 text-center lg:text-start transition-all duration-1000 ${
+                          currentSlide === idx
+                            ? "opacity-100 translate-x-0"
+                            : "opacity-0 ltr:translate-x-12 rtl:-translate-x-12"
+                        }`}
+                      >
+                        <span className="inline-block text-side-2-ink font-primary max-md:text-[15px] text-[10px] md:text-xs font-bold tracking-[0.2em] uppercase px-3 py-1 border border-side-2/20 rounded-full">
+                          {t(`about.team.${getJob(member.job)}`)}
+                        </span>
+                        <h3 className="text-secondary text-3xl md:text-5xl font-primary font-bold">
+                          {member.name}
+                        </h3>
 
-                      <div className="w-32 h-1 bg-side-2 rounded-full mx-auto lg:mx-0" />
+                        <div className="w-32 h-1 bg-side-2 rounded-full mx-auto lg:mx-0" />
 
-                      <p className="text-secondary/70 text-base md:text-lg font-secondary leading-relaxed text-justify lg:text-start">
-                        {member.bio}
-                      </p>
+                        <p className="text-secondary/70 text-base md:text-lg font-secondary leading-relaxed text-justify lg:text-start">
+                          {member.bio}
+                        </p>
+                      </div>
                     </div>
                   </div>
-                </div>
-              ))}
+                ))}
+              </div>
             </div>
 
             {loaded && currentTeam.length > 0 && (
@@ -225,7 +203,7 @@ export default function TeamSection() {
                       // biome-ignore lint/suspicious/noArrayIndexKey: slider dots follow a fixed order
                       key={idx}
                       aria-label={`${currentTeam[idx]?.name ?? idx + 1} — ${idx + 1}`}
-                      onClick={() => instanceRef.current?.moveToIdx(idx)}
+                      onClick={() => emblaApi?.scrollTo(idx)}
                       className={`h-2 rounded-full transition-all duration-300 ${
                         currentSlide === idx ? "w-8 bg-side-2" : "w-2 bg-secondary/20"
                       }`}
@@ -234,12 +212,12 @@ export default function TeamSection() {
                 </div>
 
                 <div className="hidden md:flex justify-center flex-wrap gap-4">
-                  {currentTeam.map((member: InferSelectModel<typeof team>, idx: number) => (
+                  {currentTeam.map((member: TeamMember, idx: number) => (
                     <button
                       type="button"
                       key={`thumb-${member.id}`}
                       aria-label={member.name}
-                      onClick={() => instanceRef.current?.moveToIdx(idx)}
+                      onClick={() => emblaApi?.scrollTo(idx)}
                       className={`relative w-16 h-16 rounded-lg overflow-hidden border-2 transition-all duration-500 ${
                         currentSlide === idx
                           ? "border-side-2 scale-110 shadow-lg ring-4 ring-side-2/10"

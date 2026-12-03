@@ -1,46 +1,50 @@
 import { data, type LoaderFunctionArgs, redirect } from "react-router";
-import { ARTICLES_IN_PAGE, DEFAULT_BLOG_CATEGORY } from "~/constants";
+import { ARTICLES_IN_PAGE } from "~/constants";
 import { hooddb } from "~/constants.server";
 import { getFixedT, getLang } from "~/i18n/server";
 import { createMeta, pageMetaTags } from "~/utils/meta";
-import { ArticleList, BlogHeader, BlogPagination, CategoryFilter } from "./components";
+import { ArticleList, BlogHeader, BlogPagination } from "./components";
 
 export { default as ErrorBoundary } from "./components/BlogErrorBoundary";
 
 export const loader = async ({ request, params, url }: LoaderFunctionArgs) => {
   const t = await getFixedT(request, url),
     locale = await getLang(request, url),
-    { category, page } = params,
-    selectedCategoryId = category || DEFAULT_BLOG_CATEGORY,
-    parsedPage = Number.parseInt(page || "1", 10),
-    categoryId = Number.parseInt(selectedCategoryId, 10);
+    { page } = params,
+    parsedPage = Number.parseInt(page || "1", 10);
 
-  if (Number.isNaN(parsedPage) || parsedPage < 1 || Number.isNaN(categoryId)) {
+  if (Number.isNaN(parsedPage) || parsedPage < 1) {
     return redirect(`/${locale}/blog`);
   }
 
-  const [categories, categoriesError] = await hooddb.getArticleCategories(locale),
-    [totalCount, countError] = await hooddb.getArticleCount(locale, categoryId),
-    [paginatedArticles, articlesError] = await hooddb.getArticles(
-      locale,
-      categoryId,
-      ARTICLES_IN_PAGE,
-      (parsedPage - 1) * ARTICLES_IN_PAGE,
-    );
+  const [totalCount, countError] = await hooddb.getArticleCount(locale);
 
-  if (categoriesError || countError || articlesError) {
+  if (countError) {
     throw data({ message: "Internal Error" }, { status: 500 });
   }
 
-  const currentPage = parsedPage,
-    totalPages = Math.ceil(totalCount / ARTICLES_IN_PAGE);
+  const totalPages = Math.max(1, Math.ceil(totalCount / ARTICLES_IN_PAGE));
+
+  if (parsedPage > totalPages) {
+    return redirect(`/${locale}/blog`);
+  }
+
+  const [paginatedArticles, articlesError] = await hooddb.getArticles(
+    locale,
+    ARTICLES_IN_PAGE,
+    (parsedPage - 1) * ARTICLES_IN_PAGE,
+  );
+
+  if (articlesError) {
+    throw data({ message: "Internal Error" }, { status: 500 });
+  }
+
+  const currentPage = parsedPage;
 
   return data({
     articles: paginatedArticles,
-    categories,
     totalPages,
     currentPage,
-    selectedCategoryId: categoryId,
     metaTags: pageMetaTags(t, t("link.blog"), t("blog.description")),
   });
 };
@@ -52,7 +56,6 @@ export default function Blog() {
     <div className="bg-gray-50/50 min-h-screen">
       <div className="max-w-7xl mx-auto py-16 px-6">
         <BlogHeader />
-        <CategoryFilter />
         <ArticleList />
         <BlogPagination />
       </div>

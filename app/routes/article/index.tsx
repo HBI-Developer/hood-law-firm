@@ -55,7 +55,9 @@ export const loader = async ({ request, params, url }: LoaderFunctionArgs) => {
   const [prevArticle] = await hooddb.getPrevArticle(lang, article.createdAt),
     [nextArticle] = await hooddb.getNextArticle(lang, article.createdAt),
     readingTime = calculateReadingTime(article.content),
-    summary = getArticleSummary(article.content);
+    summary = getArticleSummary(article.content),
+    author = article.authorDetails,
+    authorName = author ? (lang === "ar" ? author.nameAr : (author.nameEn ?? author.nameAr)) : null;
 
   return data(
     {
@@ -63,9 +65,11 @@ export const loader = async ({ request, params, url }: LoaderFunctionArgs) => {
         ...article,
         views: updatedViews,
         readingTime,
+        authorName,
       },
       prevArticle,
       nextArticle,
+      direction: lang === "ar" ? ("rtl" as const) : ("ltr" as const),
       metaTags: pageMetaTags(
         t,
         article.title,
@@ -81,7 +85,7 @@ export const loader = async ({ request, params, url }: LoaderFunctionArgs) => {
 export const meta = createMeta;
 
 export default function Article() {
-  const { article, prevArticle, nextArticle } = useLoaderData<typeof loader>(),
+  const { article, prevArticle, nextArticle, direction } = useLoaderData<typeof loader>(),
     { t } = useTranslation(),
     locale = useSelector((state: RootState) => state.language.locale),
     isAr = locale === "ar",
@@ -100,10 +104,6 @@ export default function Article() {
 
       <div className="bg-white border-b border-gray-200">
         <div className="max-w-4xl mx-auto px-6 py-12">
-          <div className="inline-block bg-secondary/10 text-secondary px-4 py-1.5 rounded text-sm font-semibold mb-6">
-            {t(`blog.category.${article.categoryDetails?.category}`)}
-          </div>
-
           <h1 className="text-3xl md:text-4xl font-bold text-secondary mb-6 leading-tight">
             {article.title}
           </h1>
@@ -121,6 +121,12 @@ export default function Article() {
               <Icon icon="lucide:eye" className="w-4 h-4" />
               <span>{getViews(article.views, locale)}</span>
             </div>
+            {article.authorName && (
+              <div className="flex items-center gap-2">
+                <Icon icon="uix:blog-author" className="w-4 h-4" />
+                <span>{article.authorName}</span>
+              </div>
+            )}
           </div>
         </div>
       </div>
@@ -139,7 +145,7 @@ export default function Article() {
 
       <div className="max-w-4xl mx-auto px-6 py-12">
         <article ref={articleContentRef} className="bg-white rounded-lg shadow-sm p-8 md:p-12">
-          <ArticleContent contentJson={article.content} />
+          <ArticleContent contentJson={article.content} direction={direction} />
 
           <div className="mt-12 pt-6 border-t border-gray-200 text-gray-500 text-sm italic">
             {t("article.last_modified")}: {formatDate(article.modifiedAt)}
