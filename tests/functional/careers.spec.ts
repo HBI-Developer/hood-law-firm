@@ -15,6 +15,16 @@ async function openApplication(page: import("@playwright/test").Page) {
 }
 
 test.describe("Careers", () => {
+  test("invalid page redirects to the careers index", async ({ page }) => {
+    await gotoLocalized(page, "/careers/not-a-number");
+    await expect(page).toHaveURL(/\/en\/careers$/);
+  });
+
+  test("out-of-range page redirects to the careers index", async ({ page }) => {
+    await gotoLocalized(page, "/careers/5");
+    await expect(page).toHaveURL(/\/en\/careers$/);
+  });
+
   test("job list and detail dialog work", async ({ page }) => {
     await gotoLocalized(page, "/careers");
     await dismissDisclaimer(page);

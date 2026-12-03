@@ -14,7 +14,7 @@ export const loader = async ({ request, params, url }: LoaderFunctionArgs) => {
 
   const page = Number.parseInt(params.page || "1", 10);
   if (Number.isNaN(page) || page < 1) {
-    return redirect(`${url.origin}/${locale}/careers`);
+    return redirect(`/${locale}/careers`);
   }
 
   const [totalCountResult, countError] = await hooddb.getCareersCount(locale);
@@ -22,10 +22,10 @@ export const loader = async ({ request, params, url }: LoaderFunctionArgs) => {
   if (countError) throw data({ message: "Internal Error" }, { status: 500 });
 
   const totalCount = totalCountResult || 0,
-    totalPages = Math.ceil(totalCount / CAREERS_IN_PAGE);
+    totalPages = Math.max(1, Math.ceil(totalCount / CAREERS_IN_PAGE));
 
-  if (totalPages > 0 && page > totalPages) {
-    return redirect(`/${locale}/careers/${totalPages}`);
+  if (page > totalPages) {
+    return redirect(`/${locale}/careers`);
   }
 
   const [jobs, jobsError] = await hooddb.getCareers(
