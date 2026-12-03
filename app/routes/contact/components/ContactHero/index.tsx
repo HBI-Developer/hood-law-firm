@@ -10,7 +10,7 @@ export default function ContactHero() {
   return (
     <section className="relative h-[65vh] min-h-125 w-full bg-secondary overflow-hidden flex items-center justify-center">
       <div
-        className={`absolute inset-0 z-0 transition-all duration-1000 ${
+        className={`absolute inset-0 z-0 bg-secondary-light transition-all duration-1000 ${
           isUnlocked
             ? "grayscale-0 opacity-100 scale-100"
             : "grayscale contrast-125 brightness-40 opacity-40 scale-105"
@@ -18,7 +18,7 @@ export default function ContactHero() {
       >
         <iframe
           title="Office Location"
-          src={EMBED_MAP_LINK}
+          src={isUnlocked ? EMBED_MAP_LINK : undefined}
           className={`w-full h-full border-0 ${isUnlocked ? "pointer-events-auto" : "pointer-events-none"}`}
           allowFullScreen
           loading="lazy"

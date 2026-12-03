@@ -20,8 +20,10 @@ export default function HeroSection() {
         className={`absolute inset-0 transition-transform duration-1000 ${isVideoMode ? "scale-110 blur-sm" : "scale-100"}`}
       >
         <img
-          src="https://images.unsplash.com/photo-1497366216548-37526070297c?auto=format&fit=crop&q=80&w=2000"
+          src="/images/home-hero.jpg"
           alt="Hood bin Adel Law Firm"
+          width={2000}
+          height={1335}
           className="w-full h-full object-cover opacity-60"
           fetchPriority="high"
           decoding="async"
@@ -30,10 +32,7 @@ export default function HeroSection() {
       </div>
 
       {isVideoMode && (
-        <VideoPlayer
-          src="https://ftp.osuosl.org/pub/xiph/video/Digital_Show_and_Tell-480p.webm"
-          onClose={() => setIsVideoMode(false)}
-        />
+        <VideoPlayer src="/intro.mp4" onClose={() => setIsVideoMode(false)} />
       )}
 
       <div className="relative z-10 container mx-auto px-6 text-center">
@@ -59,7 +58,7 @@ export default function HeroSection() {
               {t("hero.lawfirm")}
             </h2>
 
-            <p className="max-w-2xl mx-auto text-lg md:text-xl text-primary/80 font-secondary mb-10 leading-relaxed">
+            <p className="max-w-2xl mx-auto text-lg md:text-xl text-primary/80 font-secondary mb-10 leading-relaxed text-justify [text-align-last:center]">
               {t("hero.description")}
             </p>
 

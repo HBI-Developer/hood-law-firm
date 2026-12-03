@@ -4,11 +4,13 @@ export default function ServicesHero() {
   const { t } = useTranslation();
 
   return (
-    <section className="relative h-[70vh] min-h-150 w-full flex items-center justify-center overflow-hidden bg-secondary bg-[url('https://plus.unsplash.com/premium_photo-1698084059560-9a53de7b816b?q=80&w=811&auto=format&fit=crop&ixlib=rb-4.1.0&ixid=M3wxMjA3fDB8MHxwaG90by1wYWdlfHx8fGVufDB8fHx8fA%3D%3D')] bg-center bg-no-repeat bg-cover">
+    <section className="relative h-[70vh] min-h-150 w-full flex items-center justify-center overflow-hidden bg-secondary">
       <div className="absolute inset-0 z-0">
         <div className="w-full h-full animate-slow-zoom opacity-40">
           <img
             src="/images/services-hero-bg.jpg"
+            width={811}
+            height={580}
             className="w-full h-full object-cover"
             alt="Legal Services Background"
             fetchPriority="high"

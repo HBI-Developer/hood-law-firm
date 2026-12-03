@@ -98,10 +98,10 @@ export default function AboutHero() {
 
               <div className="w-full h-full rounded-2xl overflow-hidden border border-white/10 bg-secondary-light shadow-[0_20px_50px_rgba(0,0,0,0.5)]">
                 <img
-                  src={
-                    "https://images.unsplash.com/photo-1580643375398-5174902ebcec?q=80&w=327&auto=format&fit=crop&ixlib=rb-4.1.0&ixid=M3wxMjA3fDB8MHxwaG90by1wYWdlfHx8fGVufDB8fHx8fA%3D%3D"
-                  }
+                  src="/images/about-founder.jpg"
                   alt="Founder"
+                  width={327}
+                  height={582}
                   className="w-full h-full object-cover object-top md:grayscale transition-all duration-1000 group-hover:grayscale-0 group-hover:scale-105"
                   loading="lazy"
                   decoding="async"

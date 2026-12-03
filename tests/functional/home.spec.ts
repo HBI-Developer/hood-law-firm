@@ -18,8 +18,10 @@ test.describe("Home page widgets", () => {
     await expect(page.locator("video")).toBeHidden();
   });
 
-  test("map iframe is present", async ({ page }) => {
+  test("map iframe loads only after activation", async ({ page }) => {
     await gotoLocalized(page, "/");
+    await expect(page.locator("iframe")).toHaveCount(0);
+    await page.getByRole("button", { name: /activate map/i }).click();
     await expect(page.locator("iframe")).toHaveCount(1);
   });
 

@@ -1,8 +1,11 @@
+import { Icon } from "@iconify/react";
+import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { EMBED_MAP_LINK } from "~/constants";
 
 export default function MapSection() {
-  const { t, i18n } = useTranslation();
+  const { t, i18n } = useTranslation(),
+    [isUnlocked, setIsUnlocked] = useState(false);
 
   return (
     <section className="py-24 bg-secondary">
@@ -43,17 +46,31 @@ export default function MapSection() {
             </div>
           </div>
 
-          <div className="lg:w-2/3 relative h-112.5 md:h-auto min-h-100 rounded-2xl overflow-hidden shadow-2xl border border-white/10 group">
+          <div className="lg:w-2/3 relative h-112.5 md:h-auto min-h-100 rounded-2xl overflow-hidden shadow-2xl border border-white/10 group bg-secondary-light">
             <div className="absolute inset-0 bg-secondary/10 pointer-events-none group-hover:bg-transparent transition-all duration-500 z-10" />
 
-            <iframe
-              src={EMBED_MAP_LINK}
-              className="w-full h-full border-0 grayscale-[0.3] contrast-[1.1] group-hover:grayscale-0 transition-all duration-700"
-              allowFullScreen={true}
-              loading="lazy"
-              referrerPolicy="no-referrer-when-downgrade"
-              title="Law Firm Location"
-            ></iframe>
+            {isUnlocked ? (
+              <iframe
+                src={EMBED_MAP_LINK}
+                className="w-full h-full border-0 grayscale-[0.3] contrast-[1.1] group-hover:grayscale-0 transition-all duration-700"
+                allowFullScreen={true}
+                loading="lazy"
+                referrerPolicy="no-referrer-when-downgrade"
+                title="Law Firm Location"
+              />
+            ) : (
+              <button
+                type="button"
+                onClick={() => setIsUnlocked(true)}
+                aria-label={t("contact.map.click_to_activate") || "Click to Activate Map"}
+                className="absolute inset-0 z-20 cursor-pointer flex flex-col items-center justify-center gap-3 bg-secondary/60 hover:bg-secondary/40 transition-colors duration-500"
+              >
+                <Icon icon="lucide:map-pin" className="w-10 h-10 text-side-2" />
+                <span className="text-primary font-secondary text-sm tracking-[0.2em] uppercase font-bold">
+                  {t("contact.map.click_to_activate") || "Click to Activate Map"}
+                </span>
+              </button>
+            )}
           </div>
         </div>
       </div>
