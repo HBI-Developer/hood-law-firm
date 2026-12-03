@@ -2,12 +2,28 @@ import { useEffect, useRef, useState } from "react";
 
 type Listeners = { load: () => void; error: () => void };
 
+interface Options {
+  /** Wait only for eager images currently inside the viewport. */
+  criticalOnly?: boolean;
+  /** Settle even when a request never finishes (0 disables the watchdog). */
+  timeoutMs?: number;
+  /** Skip images inside matching subtrees (e.g. the loading overlay itself). */
+  ignoreSelector?: string;
+}
+
 /**
  * Tracks load completion for every <img> inside a container.
  * Listeners are detached on settle, re-scan and unmount; late images and src
  * changes are picked up by a MutationObserver. No extra requests are made.
+ * `criticalOnly` keeps offscreen/lazy images from blocking the UI, and
+ * `timeoutMs` guarantees a stuck third party cannot hold the state forever.
+ * `ignoreSelector` keeps the overlay's own artwork out of that bookkeeping.
  */
-export default function useImagesTracker() {
+export default function useImagesTracker({
+  criticalOnly = false,
+  timeoutMs = 0,
+  ignoreSelector,
+}: Options = {}) {
   const tracker = useRef<HTMLDivElement | null>(null),
     [isLoaded, setIsLoaded] = useState(false);
 
@@ -18,7 +34,22 @@ export default function useImagesTracker() {
     const listeners = new Map<HTMLImageElement, Listeners>(),
       pending = new Set<HTMLImageElement>(),
       sources = new Map<HTMLImageElement, string>();
-    let disposed = false;
+    let disposed = false,
+      forceSettled = false;
+
+    const inViewport = (image: HTMLImageElement) => {
+      const rect = image.getBoundingClientRect();
+      return (
+        rect.top < window.innerHeight &&
+        rect.bottom >= 0 &&
+        rect.left < window.innerWidth &&
+        rect.right >= 0
+      );
+    };
+
+    const shouldTrack = (image: HTMLImageElement) =>
+      !(ignoreSelector && image.closest(ignoreSelector)) &&
+      (!criticalOnly || (image.getAttribute("loading") !== "lazy" && inViewport(image)));
 
     // Stryker disable all: listener bookkeeping cannot be observed by the DOM tests
     const detach = (image: HTMLImageElement) => {
@@ -31,7 +62,14 @@ export default function useImagesTracker() {
     // Stryker restore all
 
     const settleIfDone = () => {
-      if (!disposed && pending.size === 0) setIsLoaded(true);
+      if (disposed || forceSettled) return;
+      if (pending.size === 0) setIsLoaded(true);
+    };
+
+    const forceSettle = () => {
+      if (disposed) return;
+      forceSettled = true;
+      setIsLoaded(true);
     };
 
     const attach = (image: HTMLImageElement) => {
@@ -55,8 +93,8 @@ export default function useImagesTracker() {
     };
 
     const scan = () => {
-      if (disposed) return;
-      const found = Array.from(container.querySelectorAll("img")),
+      if (disposed || forceSettled) return;
+      const found = Array.from(container.querySelectorAll("img")).filter(shouldTrack),
         present = new Set(found);
 
       for (const image of Array.from(sources.keys())) {
@@ -93,10 +131,13 @@ export default function useImagesTracker() {
       attributeFilter: ["src"],
     });
 
+    const watchdog = timeoutMs > 0 ? window.setTimeout(forceSettle, timeoutMs) : undefined;
+
     // Stryker disable all: unmount cleanup has no observable effect once the component is gone
     return () => {
       disposed = true;
       observer.disconnect();
+      if (watchdog !== undefined) clearTimeout(watchdog);
       listeners.forEach((_, image) => {
         detach(image);
       });
@@ -104,7 +145,7 @@ export default function useImagesTracker() {
       sources.clear();
     };
     // Stryker restore all
-  }, []);
+  }, [criticalOnly, timeoutMs, ignoreSelector]);
 
   return { tracker, isLoaded };
 }

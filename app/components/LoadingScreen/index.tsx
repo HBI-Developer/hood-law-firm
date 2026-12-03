@@ -4,32 +4,54 @@ import { ANIMATION_DURATION } from "~/constants";
 
 export default function LoadingScreen({ open }: { open: boolean }) {
   const [shouldRender, setShouldRender] = useState(open),
+    [visible, setVisible] = useState(open),
     [ripples, setRipples] = useState<number[]>([]),
+    // The very first paint is instant; later cycles fade in from transparent.
     isFirstTime = useRef(true);
 
   useEffect(() => {
     if (open) {
       setShouldRender(true);
+      let frame: number | undefined;
+
+      if (isFirstTime.current) {
+        setVisible(true);
+      } else {
+        // Mount transparent first, then transition to opaque on the next frame.
+        frame = requestAnimationFrame(() => setVisible(true));
+      }
+
       const interval = setInterval(() => {
         setRipples((prev) => [...prev.slice(-2), Date.now()]);
       }, 700);
-      return () => clearInterval(interval);
-    } else {
-      const timeout = setTimeout(() => {
-        setShouldRender(false);
-        setRipples([]);
-        isFirstTime.current = false;
-      }, ANIMATION_DURATION);
-      return () => clearTimeout(timeout);
+
+      return () => {
+        if (frame !== undefined) cancelAnimationFrame(frame);
+        clearInterval(interval);
+      };
     }
+
+    isFirstTime.current = false;
+    // Transition to transparent; unmount only once the transition has finished.
+    setVisible(false);
+    const timeout = setTimeout(() => {
+      setShouldRender(false);
+      setRipples([]);
+    }, ANIMATION_DURATION);
+
+    return () => clearTimeout(timeout);
   }, [open]);
 
   if (!shouldRender) return null;
 
   return (
     <div
-      className={`fixed inset-0 z-200 flex items-center justify-center bg-primary 
-        ${open ? (isFirstTime.current ? "" : "animate-fade-in") : "animate-fade-out"}`}
+      data-loading-overlay=""
+      className="fixed inset-0 z-200 flex items-center justify-center bg-primary"
+      style={{
+        opacity: visible ? 1 : 0,
+        transition: `opacity ${ANIMATION_DURATION}ms ease-out`,
+      }}
     >
       <div className="relative w-48 h-48 flex items-center justify-center">
         {ripples.map((id) => (

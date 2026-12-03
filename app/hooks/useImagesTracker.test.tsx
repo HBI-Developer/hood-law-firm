@@ -46,6 +46,79 @@ function PreloadedImage() {
   );
 }
 
+function LazyImage() {
+  const { tracker, isLoaded } = useImagesTracker({ criticalOnly: true });
+
+  return (
+    <div ref={tracker}>
+      <img src="/lazy.png" loading="lazy" alt="" />
+      <span data-testid="status">{isLoaded ? "loaded" : "loading"}</span>
+    </div>
+  );
+}
+
+function OffscreenImage() {
+  const { tracker, isLoaded } = useImagesTracker({ criticalOnly: true });
+
+  return (
+    <div ref={tracker}>
+      <img
+        ref={(element) => {
+          if (element) {
+            element.getBoundingClientRect = () =>
+              ({ top: 2000, bottom: 2100, left: 0, right: 100 }) as DOMRect;
+          }
+        }}
+        src="/offscreen.png"
+        alt=""
+      />
+      <span data-testid="status">{isLoaded ? "loaded" : "loading"}</span>
+    </div>
+  );
+}
+
+function StalledImage() {
+  const { tracker, isLoaded } = useImagesTracker({ timeoutMs: 1000 });
+
+  return (
+    <div ref={tracker}>
+      <img src="/stalled.png" alt="" />
+      <span data-testid="status">{isLoaded ? "loaded" : "loading"}</span>
+    </div>
+  );
+}
+
+function ImageWithOverlay() {
+  const { tracker, isLoaded } = useImagesTracker({
+    ignoreSelector: "[data-loading-overlay]",
+  });
+
+  return (
+    <div ref={tracker}>
+      <div data-loading-overlay="">
+        <img src="/overlay-logo.png" alt="" />
+      </div>
+      <img data-testid="page-image" src="/page.png" alt="" />
+      <span data-testid="status">{isLoaded ? "loaded" : "loading"}</span>
+    </div>
+  );
+}
+
+function OverlayOnlyImage() {
+  const { tracker, isLoaded } = useImagesTracker({
+    ignoreSelector: "[data-loading-overlay]",
+  });
+
+  return (
+    <div ref={tracker}>
+      <div data-loading-overlay="">
+        <img src="/overlay-logo.png" alt="" />
+      </div>
+      <span data-testid="status">{isLoaded ? "loaded" : "loading"}</span>
+    </div>
+  );
+}
+
 describe("useImagesTracker", () => {
   it("settles when every image finishes and makes no follow-up requests", () => {
     const fetchSpy = vi.spyOn(globalThis, "fetch").mockImplementation(() => Promise.reject());
@@ -139,5 +212,48 @@ describe("useImagesTracker", () => {
     act(() => image.setAttribute("src", "/nested-second.png"));
 
     await waitFor(() => expect(screen.getByTestId("status")).toHaveTextContent("loading"));
+  });
+
+  it("critical mode ignores lazy images", () => {
+    render(<LazyImage />);
+
+    expect(screen.getByTestId("status")).toHaveTextContent("loaded");
+  });
+
+  it("critical mode ignores offscreen images", () => {
+    render(<OffscreenImage />);
+
+    expect(screen.getByTestId("status")).toHaveTextContent("loaded");
+  });
+
+  it("ignores images inside an excluded overlay subtree", () => {
+    render(<ImageWithOverlay />);
+
+    expect(screen.getByTestId("status")).toHaveTextContent("loading");
+
+    fireEvent.load(screen.getByTestId("page-image"));
+    expect(screen.getByTestId("status")).toHaveTextContent("loaded");
+  });
+
+  it("settles immediately when only excluded overlay images are present", () => {
+    render(<OverlayOnlyImage />);
+
+    expect(screen.getByTestId("status")).toHaveTextContent("loaded");
+  });
+
+  it("the watchdog settles a stalled image and keeps it settled", () => {
+    vi.useFakeTimers();
+    try {
+      const { container } = render(<StalledImage />);
+      expect(screen.getByTestId("status")).toHaveTextContent("loading");
+
+      act(() => vi.advanceTimersByTime(1000));
+      expect(screen.getByTestId("status")).toHaveTextContent("loaded");
+
+      fireEvent.load(container.querySelector("img") as HTMLImageElement);
+      expect(screen.getByTestId("status")).toHaveTextContent("loaded");
+    } finally {
+      vi.useRealTimers();
+    }
   });
 });
