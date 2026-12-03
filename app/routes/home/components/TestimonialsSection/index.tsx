@@ -1,56 +1,12 @@
 import { Icon as Iconify } from "@iconify/react";
-import { type KeenSliderPlugin, useKeenSlider } from "keen-slider/react";
-import { useTranslation } from "react-i18next";
-import "keen-slider/keen-slider.min.css";
 import type { InferSelectModel } from "drizzle-orm";
-import { useEffect, useMemo } from "react";
+import Autoplay from "embla-carousel-autoplay";
+import useEmblaCarousel from "embla-carousel-react";
+import { useTranslation } from "react-i18next";
 import { useFetcher, useLoaderData } from "react-router";
 import type { testimonials } from "~/databases/schema";
-
-const WheelControls: KeenSliderPlugin = (slider) => {
-    const handleWheel = (e: WheelEvent) => {
-      if (Math.abs(e.deltaX) > Math.abs(e.deltaY)) {
-        e.preventDefault();
-        e.deltaX > 0 ? slider.next() : slider.prev();
-      }
-    };
-    slider.on("created", () => {
-      slider.container.addEventListener("wheel", handleWheel, {
-        passive: false,
-      });
-    });
-  },
-  Autoplay: KeenSliderPlugin = (slider) => {
-    let timeout: ReturnType<typeof setTimeout>,
-      mouseOver = false;
-
-    function clear() {
-      clearTimeout(timeout);
-    }
-
-    function next() {
-      clear();
-      if (mouseOver) return;
-      timeout = setTimeout(() => {
-        slider.next();
-      }, 4000);
-    }
-
-    slider.on("created", () => {
-      slider.container.addEventListener("mouseover", () => {
-        mouseOver = true;
-        clear();
-      });
-      slider.container.addEventListener("mouseout", () => {
-        mouseOver = false;
-        next();
-      });
-      next();
-    });
-    slider.on("animationEnded", next);
-    slider.on("updated", next);
-    slider.on("destroyed", clear);
-  };
+import { useEmblaAutoplayReset } from "~/hooks/useEmblaAutoplayReset";
+import { useEmblaWheel } from "~/hooks/useEmblaWheel";
 
 export default function TestimonialsSection() {
   const { t, i18n } = useTranslation(),
@@ -65,42 +21,27 @@ export default function TestimonialsSection() {
     },
     DOUBLED_REVIEWS =
       REVIEWS.length > 0 && REVIEWS.length < 10 ? [...REVIEWS, ...REVIEWS] : REVIEWS,
-    sliderOptions = useMemo(
-      () =>
-        ({
-          loop: REVIEWS.length > 1,
-          rtl: isRtl,
-          mode: "free-snap",
+    [emblaRef, emblaApi] = useEmblaCarousel(
+      {
+        loop: REVIEWS.length > 1,
+        align: "center",
+        direction: isRtl ? "rtl" : "ltr",
+      },
+      [
+        Autoplay({
+          delay: 4000,
+          stopOnMouseEnter: true,
+          stopOnInteraction: false,
+          rootNode: (emblaRoot) => emblaRoot,
+        }),
+      ],
+    );
 
-          slides: {
-            perView: 1.2,
-            spacing: 20,
-            origin: "center",
-          },
-          breakpoints: {
-            "(min-width: 768px)": {
-              slides: { perView: 2, spacing: 30, origin: "center" },
-            },
-            "(min-width: 1200px)": {
-              slides: { perView: 3, spacing: 40, origin: "center" },
-            },
-          },
-        }) as const,
-      [REVIEWS.length, isRtl],
-    ),
-    [sliderRef, instanceRef] = useKeenSlider<HTMLDivElement>(sliderOptions, [
-      WheelControls,
-      Autoplay,
-    ]);
-
-  useEffect(() => {
-    if (instanceRef.current) {
-      instanceRef.current.update(sliderOptions);
-    }
-  }, [instanceRef, sliderOptions]);
+  useEmblaWheel(emblaApi, "horizontal-only");
+  useEmblaAutoplayReset(emblaApi);
 
   return (
-    <section className="py-24 bg-secondary relative overflow-hidden">
+    <section className="testimonials-section py-24 bg-secondary relative overflow-hidden">
       <div className="absolute top-0 left-0 w-80 h-80 bg-side-2/5 rounded-full blur-[120px] -translate-x-1/2 -translate-y-1/2" />
 
       <div className="container mx-auto px-4 relative z-10">
@@ -161,44 +102,45 @@ export default function TestimonialsSection() {
           </div>
         ) : (
           <div className="relative">
-            <div
-              ref={sliderRef}
-              className="keen-slider overflow-visible! cursor-grab active:cursor-grabbing"
-            >
-              {DOUBLED_REVIEWS.map((review: InferSelectModel<typeof testimonials>, idx: number) => {
-                return (
-                  // biome-ignore lint/suspicious/noArrayIndexKey: intentionally duplicated for the looping slider
-                  <div key={`${review.id}-${idx}`} className="keen-slider__slide py-8">
-                    <div className="h-full bg-white/3 backdrop-blur-xl border border-white/10 p-8 md:p-10 rounded-3xl flex flex-col justify-between hover:bg-white/6 hover:border-side-2/30 transition-all duration-500 shadow-2xl relative overflow-hidden group">
-                      <div className="absolute top-0 left-0 w-full h-1 bg-linear-to-r from-transparent via-white/10 to-transparent opacity-0 group-hover:opacity-100 transition-opacity" />
+            <div ref={emblaRef} className="embla cursor-grab active:cursor-grabbing">
+              <div className="embla__container">
+                {DOUBLED_REVIEWS.map(
+                  (review: InferSelectModel<typeof testimonials>, idx: number) => {
+                    return (
+                      // biome-ignore lint/suspicious/noArrayIndexKey: intentionally duplicated for the looping slider
+                      <div key={`${review.id}-${idx}`} className="embla__slide py-8">
+                        <div className="h-full bg-white/3 backdrop-blur-xl border border-white/10 p-8 md:p-10 rounded-3xl flex flex-col justify-between hover:bg-white/6 hover:border-side-2/30 transition-all duration-500 shadow-2xl relative overflow-hidden group">
+                          <div className="absolute top-0 left-0 w-full h-1 bg-linear-to-r from-transparent via-white/10 to-transparent opacity-0 group-hover:opacity-100 transition-opacity" />
 
-                      <Iconify
-                        icon="ri:double-quotes-l"
-                        className={`absolute top-8 ${isRtl ? "left-8" : "right-8"} text-side-2/10`}
-                        fontSize={60}
-                      />
+                          <Iconify
+                            icon="ri:double-quotes-l"
+                            className={`absolute top-8 ${isRtl ? "left-8" : "right-8"} text-side-2/10`}
+                            fontSize={60}
+                          />
 
-                      <p className="text-primary/90 text-lg font-secondary leading-relaxed mb-12 relative z-10">
-                        {review.testimonial}
-                      </p>
-
-                      <div className="flex items-center gap-5 border-t border-white/10 pt-8 mt-auto">
-                        <div className="w-14 h-14 bg-linear-to-br aspect-square from-side-2 to-side-2/60 rounded-2xl flex items-center justify-center font-bold text-secondary text-xl shadow-lg transform -rotate-3 group-hover:rotate-0 transition-transform">
-                          {review.name[0]}
-                        </div>
-                        <div>
-                          <h3 className="text-primary font-bold font-primary text-lg">
-                            {review.name}
-                          </h3>
-                          <p className="text-side-2/80 text-xs font-secondary uppercase tracking-[0.2em] mt-1">
-                            {review.position}
+                          <p className="text-primary/90 text-lg font-secondary leading-relaxed mb-12 relative z-10 text-justify">
+                            {review.testimonial}
                           </p>
+
+                          <div className="flex items-center gap-5 border-t border-white/10 pt-8 mt-auto">
+                            <div className="w-14 h-14 bg-linear-to-br aspect-square from-side-2 to-side-2/60 rounded-2xl flex items-center justify-center font-bold text-secondary text-xl shadow-lg transform -rotate-3 group-hover:rotate-0 transition-transform">
+                              {review.name[0]}
+                            </div>
+                            <div>
+                              <h3 className="text-primary font-bold font-primary text-lg">
+                                {review.name}
+                              </h3>
+                              <p className="text-side-2/80 text-xs font-secondary uppercase tracking-[0.2em] mt-1">
+                                {review.position}
+                              </p>
+                            </div>
+                          </div>
                         </div>
                       </div>
-                    </div>
-                  </div>
-                );
-              })}
+                    );
+                  },
+                )}
+              </div>
             </div>
           </div>
         )}

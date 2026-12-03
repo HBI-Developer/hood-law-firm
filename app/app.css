@@ -1,7 +1,40 @@
 /* biome-ignore-all lint/complexity/noImportantStyles: !important overrides third-party inline styles */
 
 @import "tailwindcss";
-@import "keen-slider/keen-slider.min.css";
+
+.embla {
+  overflow: hidden;
+}
+
+.embla__container {
+  display: flex;
+  backface-visibility: hidden;
+  touch-action: pan-y pinch-zoom;
+}
+
+.embla__slide {
+  flex: 0 0 100%;
+  min-width: 0;
+}
+
+.testimonials-section .embla__slide {
+  flex: 0 0 83.333%;
+  margin-inline-end: 20px;
+}
+
+@media (min-width: 768px) {
+  .testimonials-section .embla__slide {
+    flex-basis: 50%;
+    margin-inline-end: 30px;
+  }
+}
+
+@media (min-width: 1200px) {
+  .testimonials-section .embla__slide {
+    flex-basis: 33.333%;
+    margin-inline-end: 40px;
+  }
+}
 
 @font-face {
   font-family: "Lora";
@@ -219,9 +252,11 @@ html.is-scroll-locked {
   z-index: 21 !important;
 }
 
-.awards-section .keen-slider__slide {
-  width: auto !important;
-  min-width: var(--slide-width) !important;
-  max-width: var(--slide-width) !important;
-  overflow: visible !important;
+.awards-section .embla__slide {
+  flex: 0 0 var(--slide-width, 200px);
+  width: var(--slide-width, 200px);
+  min-width: var(--slide-width, 200px);
+  max-width: var(--slide-width, 200px);
+  margin-inline-end: 40px;
+  overflow: visible;
 }
