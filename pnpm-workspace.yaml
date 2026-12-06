@@ -1,3 +1,4 @@
+minimumReleaseAge: 1440
 allowBuilds:
   better-sqlite3: true
   esbuild: true
@@ -8,3 +9,12 @@ overrides:
   compression: ^1.8.2
   morgan: ^1.12.1
   valibot: ^1.4.2
+  # F-12 dev-closure CVE patches (same-major only; prod graph already clean).
+  # browserslist/source-map-js/cross-spawn: high; qs/baseline-browser-mapping: moderate.
+  browserslist: ^4.28.7
+  source-map-js: ^1.2.2
+  cross-spawn: ^7.1.1
+  qs: ^6.16.1
+  baseline-browser-mapping: ^2.11.0
+  # Patch within minimatch 11 only; the 10.2.6 copy needs a major bump (accepted, see phase6 F-12).
+  minimatch@^11.0.0: ^11.0.10
