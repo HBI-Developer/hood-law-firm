@@ -6,6 +6,7 @@ import { createMeta, pageMetaTags } from "~/utils/meta";
 import { ConsultationForm, ContactHero } from "./components";
 
 export { action } from "./actions/sendEmail";
+export { default as ErrorBoundary } from "./components/ContactErrorBoundary";
 
 export const loader = async ({ request, params, url }: LoaderFunctionArgs) => {
   const t = await getFixedT(request, url),

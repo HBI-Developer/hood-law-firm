@@ -8,15 +8,17 @@ import { useFetcher, useLoaderData } from "react-router";
 import { Toaster, toast } from "sonner";
 import { FormField, IdentityFields } from "~/components/form";
 import { CHECK_CONTACT_FIELDS_SCHEMA } from "~/constants";
+import { useFormDraft } from "~/hooks/useFormDraft";
 import { useFormSubmitFeedback } from "~/hooks/useFormSubmitFeedback";
 import { useGetUserCountry } from "~/hooks/useGetUserCountry";
+import { useOnline } from "~/hooks/useOnline";
+import { useSubmitGuard } from "~/hooks/useSubmitGuard";
 import type { ContactFormInput, ContactFormOutput, FormResponse, ServiceItem } from "~/types";
 
 export default function ConsultationForm() {
   const { t } = useTranslation(),
     { executeRecaptcha } = useGoogleReCaptcha(),
     fetcher = useFetcher<FormResponse>(),
-    isSubmitting = fetcher.state !== "idle",
     { services: servicesCollection, servicesError } = useLoaderData<{
       services: ServiceItem[];
       servicesError: boolean;
@@ -25,29 +27,52 @@ export default function ConsultationForm() {
       register,
       handleSubmit,
       control,
+      watch,
       reset,
       setError,
       formState: { errors },
     } = useForm<ContactFormInput, unknown, ContactFormOutput>({
       resolver: zodResolver(CHECK_CONTACT_FIELDS_SCHEMA),
       mode: "onSubmit",
-    });
+      // Explicit empty defaults so the post-success reset() deterministically
+      // blanks every field (subject keeps its registered first-option default).
+      // Phone intentionally omitted: undefined restores PhoneInput's initial
+      // state (bare country calling code, no national number).
+      defaultValues: { firstName: "", lastName: "", email: "", message: "" },
+    }),
+    { isSending, begin, cancel } = useSubmitGuard(fetcher.state),
+    isOnline = useOnline(),
+    isSubmitting = fetcher.state !== "idle" || isSending;
+
+  const { clearDraft } = useFormDraft<ContactFormInput>({
+    storageKey: "contact-form",
+    watch,
+    reset,
+  });
 
   const handleSuccess = useCallback(() => {
+    reset();
+    clearDraft();
     toast.success(t("toast.success_title"), {
       description: t("contact.toast.success_message"),
       icon: <Icon icon="solar:check-circle-bold-duotone" className="text-green-500 w-6 h-6" />,
     });
-    reset();
-  }, [t, reset]);
+  }, [t, reset, clearDraft]);
 
   useFormSubmitFeedback({ fetcher, setError, t, onSuccess: handleSuccess });
 
   const onSubmit = async (data: ContactFormOutput) => {
+    if (!navigator.onLine) {
+      toast.error(t("toast.offline_title"), {
+        description: t("toast.offline_retry"),
+      });
+      return;
+    }
     if (!executeRecaptcha) {
       toast.error(t("toast.recaptcha_not_ready"));
       return;
     }
+    if (!begin()) return;
 
     try {
       const token = await executeRecaptcha("contact_form"),
@@ -62,8 +87,9 @@ export default function ConsultationForm() {
         action: window.location.pathname,
       });
     } catch {
+      cancel();
       toast.error(t("toast.error_title"), {
-        description: t("toast.error_retry"),
+        description: t("errors.security_check_unavailable"),
         icon: <Icon icon="solar:danger-bold-duotone" className="text-red-500 w-6 h-6" />,
       });
     }
@@ -162,7 +188,7 @@ export default function ConsultationForm() {
 
               <div className="md:col-span-2">
                 <button
-                  disabled={isSubmitting}
+                  disabled={isSubmitting || !isOnline}
                   type="submit"
                   className="w-full py-5 bg-secondary text-side-2 font-primary font-bold rounded-2xl hover:bg-side-2 hover:text-secondary disabled:opacity-50 disabled:cursor-not-allowed transition-all duration-500 shadow-xl flex items-center justify-center gap-4 group cursor-pointer overflow-hidden relative"
                 >

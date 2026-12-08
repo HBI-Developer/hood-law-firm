@@ -8,8 +8,11 @@ import { useFetcher } from "react-router";
 import { toast } from "sonner";
 import { FormField, IdentityFields, UploadDropzone } from "~/components/form";
 import { CHECK_JOB_APPLICATION_SCHEMA, MAXIMUM_PDF_RESUME_SIZE } from "~/constants";
+import { useFormDraft } from "~/hooks/useFormDraft";
 import { useFormSubmitFeedback } from "~/hooks/useFormSubmitFeedback";
 import { useGetUserCountry } from "~/hooks/useGetUserCountry";
+import { useOnline } from "~/hooks/useOnline";
+import { useSubmitGuard } from "~/hooks/useSubmitGuard";
 import type { ApplicationFormInput, ApplicationFormOutput, FormResponse } from "~/types";
 import validateFile from "../../functions/validateFile";
 
@@ -25,29 +28,64 @@ export default function ApplicationFormView({ jobTitle, onBack, onClose, t }: Pr
     [isSubmitted, setIsSubmitted] = useState(false),
     { executeRecaptcha } = useGoogleReCaptcha(),
     fileInputRef = useRef<HTMLInputElement>(null),
+    fileSelectionRef = useRef(0),
     [resumeFile, setResumeFile] = useState<File | null>(null),
     fetcher = useFetcher<FormResponse>(),
-    isSubmitting = fetcher.state !== "idle",
     [resumeError, setResumeError] = useState<string | null>(null),
     {
       register,
       handleSubmit,
       control,
+      watch,
+      reset,
       setError,
       formState: { errors },
     } = useForm<ApplicationFormInput, unknown, ApplicationFormOutput>({
       resolver: zodResolver(CHECK_JOB_APPLICATION_SCHEMA),
       mode: "onSubmit",
-    });
+      // Phone omitted from defaults: undefined restores PhoneInput's initial
+      // state (bare country calling code, no national number).
+      defaultValues: { firstName: "", lastName: "", email: "", coverLetter: "" },
+    }),
+    { isSending, begin, cancel } = useSubmitGuard(fetcher.state),
+    isOnline = useOnline(),
+    isSubmitting = fetcher.state !== "idle" || isSending;
 
-  const handleSuccess = useCallback(() => setIsSubmitted(true), []);
+  // The resume File cannot be persisted; identity fields and cover letter can.
+  const { clearDraft } = useFormDraft<ApplicationFormInput>({
+    storageKey: "careers-form",
+    watch,
+    reset,
+    select: (values) => ({
+      firstName: values.firstName,
+      lastName: values.lastName,
+      email: values.email,
+      phone: values.phone,
+      coverLetter: values.coverLetter,
+    }),
+  });
+
+  const handleSuccess = useCallback(() => {
+    reset();
+    setResumeFile(null);
+    setResumeError(null);
+    fileSelectionRef.current += 1;
+    if (fileInputRef.current) fileInputRef.current.value = "";
+    clearDraft();
+    setIsSubmitted(true);
+  }, [clearDraft, reset]);
 
   useFormSubmitFeedback({ fetcher, setError, t, onSuccess: handleSuccess });
 
   const handleFileChange = async (e: React.ChangeEvent<HTMLInputElement>) => {
       const file = e.target.files?.[0];
       if (file) {
-        const error = await validateFile(file);
+        // Ignore a slower validation of an earlier selection.
+        const selection = ++fileSelectionRef.current,
+          error = await validateFile(file);
+
+        if (selection !== fileSelectionRef.current) return;
+
         if (error) {
           setResumeError(error);
           setResumeFile(null);
@@ -59,10 +97,17 @@ export default function ApplicationFormView({ jobTitle, onBack, onClose, t }: Pr
       }
     },
     onSubmit = async (data: ApplicationFormOutput) => {
+      if (!navigator.onLine) {
+        toast.error(t("toast.offline_title") || "Offline", {
+          description: t("toast.offline_retry") || "Check your connection and try again.",
+        });
+        return;
+      }
       if (!executeRecaptcha) {
         toast.error(t("toast.recaptcha_not_ready") || "ReCAPTCHA is not ready");
         return;
       }
+      if (!begin()) return;
 
       try {
         const token = await executeRecaptcha("job_application"),
@@ -84,8 +129,9 @@ export default function ApplicationFormView({ jobTitle, onBack, onClose, t }: Pr
           action: window.location.pathname,
         });
       } catch {
+        cancel();
         toast.error(t("toast.error_title") || "Error", {
-          description: t("toast.error_retry") || "Failed to send application",
+          description: t("errors.security_check_unavailable") || "Security check unavailable",
         });
       }
     };
@@ -195,7 +241,7 @@ export default function ApplicationFormView({ jobTitle, onBack, onClose, t }: Pr
         </div>
         <button
           type="submit"
-          disabled={isSubmitting}
+          disabled={isSubmitting || !isOnline}
           className="px-8 py-3 bg-secondary hover:bg-side-2 disabled:opacity-50 disabled:cursor-not-allowed text-white font-bold rounded-sm shadow-md transition-all duration-200 font-secondary text-xs md:text-lg flex items-center gap-2"
         >
           {isSubmitting && (

@@ -13,6 +13,16 @@ export default function CareersErrorBoundary() {
     errorTitle = `${error.status} - ${error.statusText}`;
   }
 
+  // A network TypeError (dropped connection mid-submit) needs a reload so the
+  // draft-restoring form remounts; loader errors just revalidate.
+  const handleRetry = () => {
+    if (error instanceof TypeError) {
+      window.location.reload();
+    } else {
+      revalidator.revalidate();
+    }
+  };
+
   return (
     <div className="w-full min-h-[60vh] flex flex-col items-center justify-center p-8 text-center bg-gray-50/30">
       <div className="bg-white p-8 rounded-lg shadow-sm border border-secondary/10 max-w-lg w-full">
@@ -22,7 +32,7 @@ export default function CareersErrorBoundary() {
         <h2 className="text-3xl font-bold text-secondary mb-3 font-primary">{errorTitle}</h2>
         <button
           type="button"
-          onClick={() => revalidator.revalidate()}
+          onClick={handleRetry}
           className="
             flex items-center justify-center gap-2 px-8 py-3 rounded-sm mx-auto
             bg-side-2 text-secondary font-bold text-lg
