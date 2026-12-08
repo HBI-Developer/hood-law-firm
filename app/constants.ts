@@ -1,5 +1,12 @@
 import z from "zod";
-import { emailField, nameField, phoneField } from "~/utils/validation";
+import {
+  coverLetterField,
+  emailField,
+  messageField,
+  nameField,
+  phoneField,
+  subjectField,
+} from "~/utils/validation";
 
 export const NAV_LINKS = [
   { name: "link.home", path: "/" },
@@ -44,11 +51,8 @@ export const CHECK_CONTACT_FIELDS_SCHEMA = z.object({
   lastName: nameField,
   email: emailField,
   phone: phoneField,
-  subject: z.string().min(1, { message: "field_required" }),
-  message: z
-    .string()
-    .min(1, { message: "field_required" })
-    .min(10, { message: "message_too_short" }),
+  subject: subjectField,
+  message: messageField,
 });
 
 export const CHECK_JOB_APPLICATION_SCHEMA = z.object({
@@ -58,18 +62,19 @@ export const CHECK_JOB_APPLICATION_SCHEMA = z.object({
   phone: phoneField,
   resume: z
     .custom<File | null | undefined>()
+    .refine((file) => !file || file instanceof File, { message: "invalid_file_type" })
     .refine(
       (file) =>
-        !file || (file instanceof File && file.size <= MAXIMUM_PDF_RESUME_SIZE * 1024 * 1024),
+        !file || !(file instanceof File) || file.size <= MAXIMUM_PDF_RESUME_SIZE * 1024 * 1024,
       {
         message: "file_too_large",
       },
     )
-    .refine((file) => !file || (file instanceof File && file.type === "application/pdf"), {
+    .refine((file) => !file || !(file instanceof File) || file.type === "application/pdf", {
       message: "invalid_file_type",
     })
     .optional(),
-  coverLetter: z.string().optional(),
+  coverLetter: coverLetterField,
 });
 
 export const MAXIMUM_PDF_RESUME_SIZE = 5; // in Megabytes

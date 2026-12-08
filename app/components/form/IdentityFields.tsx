@@ -67,6 +67,8 @@ export function IdentityFields<T extends FieldValues>({
             aria-describedby={describedBy}
             {...register(path("firstName"))}
             type="text"
+            autoComplete="given-name"
+            maxLength={256}
             className={fieldClass(errors[path("firstName")])}
           />
         )}
@@ -84,6 +86,8 @@ export function IdentityFields<T extends FieldValues>({
             aria-describedby={describedBy}
             {...register(path("lastName"))}
             type="text"
+            autoComplete="family-name"
+            maxLength={256}
             className={fieldClass(errors[path("lastName")])}
           />
         )}
@@ -101,6 +105,9 @@ export function IdentityFields<T extends FieldValues>({
             aria-describedby={describedBy}
             {...register(path("email"))}
             type="email"
+            autoComplete="email"
+            inputMode="email"
+            maxLength={254}
             className={fieldClass(errors[path("email")])}
           />
         )}
