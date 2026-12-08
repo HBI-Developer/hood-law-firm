@@ -3,6 +3,7 @@ import { ARTICLES_IN_PAGE } from "~/constants";
 import { hooddb } from "~/constants.server";
 import { getFixedT, getLang } from "~/i18n/server";
 import { createMeta, pageMetaTags } from "~/utils/meta";
+import parsePageParam from "~/utils/parsePageParam";
 import { ArticleList, BlogHeader, BlogPagination } from "./components";
 
 export { default as ErrorBoundary } from "./components/BlogErrorBoundary";
@@ -10,16 +11,21 @@ export { default as ErrorBoundary } from "./components/BlogErrorBoundary";
 export const loader = async ({ request, params, url }: LoaderFunctionArgs) => {
   const t = await getFixedT(request, url),
     locale = await getLang(request, url),
-    { page } = params,
-    parsedPage = Number.parseInt(page || "1", 10);
+    parsedPage = parsePageParam(params.page);
 
-  if (Number.isNaN(parsedPage) || parsedPage < 1) {
+  if (parsedPage === null) {
     return redirect(`/${locale}/blog`);
   }
 
-  const [totalCount, countError] = await hooddb.getArticleCount(locale);
+  // Count and page come from one transaction: the page cannot be shifted
+  // by a concurrent insert between the two reads.
+  const [{ items: paginatedArticles, totalCount }, pageError] = await hooddb.getArticlesPage(
+    locale,
+    parsedPage,
+    ARTICLES_IN_PAGE,
+  );
 
-  if (countError) {
+  if (pageError) {
     throw data({ message: "Internal Error" }, { status: 500 });
   }
 
@@ -29,22 +35,10 @@ export const loader = async ({ request, params, url }: LoaderFunctionArgs) => {
     return redirect(`/${locale}/blog`);
   }
 
-  const [paginatedArticles, articlesError] = await hooddb.getArticles(
-    locale,
-    ARTICLES_IN_PAGE,
-    (parsedPage - 1) * ARTICLES_IN_PAGE,
-  );
-
-  if (articlesError) {
-    throw data({ message: "Internal Error" }, { status: 500 });
-  }
-
-  const currentPage = parsedPage;
-
   return data({
     articles: paginatedArticles,
     totalPages,
-    currentPage,
+    currentPage: parsedPage,
     metaTags: pageMetaTags(t, t("link.blog"), t("blog.description")),
   });
 };

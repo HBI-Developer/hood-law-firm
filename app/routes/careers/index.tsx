@@ -1,8 +1,9 @@
 import { data, type LoaderFunctionArgs, redirect } from "react-router";
-import { CAREERS_IN_PAGE } from "~/constants";
+import { CAREERS_IN_PAGE, DEFAULT_LANGUAGE } from "~/constants";
 import { hooddb } from "~/constants.server";
 import { getFixedT } from "~/i18n/server";
 import { createMeta, pageMetaTags } from "~/utils/meta";
+import parsePageParam from "~/utils/parsePageParam";
 import { CareersHero, JobsSection } from "./components";
 
 export { action } from "./actions/sendApplication";
@@ -10,31 +11,26 @@ export { default as ErrorBoundary } from "./components/CareersErrorBoundary";
 
 export const loader = async ({ request, params, url }: LoaderFunctionArgs) => {
   const t = await getFixedT(request, url),
-    locale = (params.lang || "en") as Locale;
+    locale = (params.lang || DEFAULT_LANGUAGE) as Locale,
+    page = parsePageParam(params.page);
 
-  const page = Number.parseInt(params.page || "1", 10);
-  if (Number.isNaN(page) || page < 1) {
+  if (page === null) {
     return redirect(`/${locale}/careers`);
   }
 
-  const [totalCountResult, countError] = await hooddb.getCareersCount(locale);
+  const [{ items: jobs, totalCount }, pageError] = await hooddb.getCareersPage(
+    locale,
+    page,
+    CAREERS_IN_PAGE,
+  );
 
-  if (countError) throw data({ message: "Internal Error" }, { status: 500 });
+  if (pageError) throw data({ message: "Internal Error" }, { status: 500 });
 
-  const totalCount = totalCountResult || 0,
-    totalPages = Math.max(1, Math.ceil(totalCount / CAREERS_IN_PAGE));
+  const totalPages = Math.max(1, Math.ceil(totalCount / CAREERS_IN_PAGE));
 
   if (page > totalPages) {
     return redirect(`/${locale}/careers`);
   }
-
-  const [jobs, jobsError] = await hooddb.getCareers(
-    locale,
-    CAREERS_IN_PAGE,
-    (page - 1) * CAREERS_IN_PAGE,
-  );
-
-  if (jobsError) throw data({ message: "Internal Error" }, { status: 500 });
 
   return data({
     jobs: jobs as Job[],
