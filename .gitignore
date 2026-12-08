@@ -13,9 +13,11 @@
 /.react-router/
 /build/
 /coverage/
-/.stryker-tmp/
+/.stryker-tmp*/
+/stryker-setup-*.js
 /playwright-report/
 /playwright-report-mobile/
+/playwright-report-monkey/
 /test-results/
 /.lighthouseci/
 
@@ -27,6 +29,11 @@
 # Editorial seeds and SQLiteStudio session files stay local
 /articles-seed/
 *.sqbpro
+*-wal
+*-shm
+
+# Playwright visual baselines are regenerated locally (not tracked)
+/tests/visual-regression/regression.spec.ts-snapshots/
 
 # Reports: keep authored docs, ignore generated artifacts
 /reports/*
