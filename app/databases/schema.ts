@@ -33,15 +33,17 @@ export const careers = sqliteTable("careers", {
   lang: text("lang").notNull().default("en"),
   title: text("title").notNull(),
   overview: text("overview").notNull(),
-  opportunities: integer("opportunities").notNull(),
-  type: integer("type").notNull(),
-  deadline: integer("deadline").notNull(),
+  // The bundled database declares these columns nullable with defaults;
+  // keep the Drizzle schema aligned with the stored DDL.
+  opportunities: integer("opportunities").default(0),
+  type: integer("type").default(1),
+  deadline: integer("deadline"),
   description: text("description").notNull(),
   requirements: text("requirements").notNull(),
   duties: text("duties").notNull(),
   expectations: text("expectations").notNull(),
   experience: text("experience").notNull(),
-  notes: text("notes").notNull(),
+  notes: text("notes"),
 });
 
 export const stats = sqliteTable(
@@ -96,9 +98,11 @@ export const testimonials = sqliteTable("testimonials", {
   lang: text("lang").notNull().default("en"),
 });
 
+// Stryker disable ArrowFunction, ObjectLiteral: relations() throws at runtime without the callback/config
 export const articlesRelations = relations(articles, ({ one }) => ({
   authorDetails: one(team, {
     fields: [articles.author],
     references: [team.id],
   }),
 }));
+// Stryker restore ArrowFunction, ObjectLiteral
