@@ -1,7 +1,6 @@
 minimumReleaseAge: 1440
 allowBuilds:
   better-sqlite3: true
-  core-js: false
   esbuild: true
 onlyBuiltDependencies:
   - better-sqlite3
