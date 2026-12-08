@@ -29,6 +29,7 @@ export function useEmblaWheel(emblaApi: EmblaCarouselType | undefined, mode: Emb
 
       event.preventDefault();
 
+      // Stryker disable next-line EqualityOperator: delta === 0 returned above
       if (delta > 0) {
         emblaApi.scrollNext();
       } else {

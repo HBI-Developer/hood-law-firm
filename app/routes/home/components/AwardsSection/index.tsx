@@ -50,7 +50,7 @@ export default function AwardsSection() {
 
       return Math.max(0.5, distance / ((MARQUEE_DURATION_MS / 1000) * FRAMES_PER_SECOND));
     }, [slideWidths]),
-    [emblaRef] = useEmblaCarousel(
+    [emblaRef, emblaApi] = useEmblaCarousel(
       {
         loop: true,
         align: "start",
@@ -66,6 +66,44 @@ export default function AwardsSection() {
         }),
       ],
     );
+
+  // Android Chrome can synthesize mouse-enter before a touch drag, which
+  // makes AutoScroll keep fighting the gesture. Stop explicitly for touch
+  // pointers only; resume shortly after the carousel settles.
+  useEffect(() => {
+    if (!emblaApi) return;
+
+    const root = emblaApi.rootNode();
+    let resumeTimer: ReturnType<typeof setTimeout> | null = null;
+
+    const clearResume = () => {
+      if (resumeTimer !== null) {
+        clearTimeout(resumeTimer);
+        resumeTimer = null;
+      }
+    };
+    const handlePointerDown = (event: PointerEvent) => {
+      if (event.pointerType !== "touch") return;
+      clearResume();
+      emblaApi.plugins().autoScroll?.stop();
+    };
+    const scheduleResume = () => {
+      clearResume();
+      resumeTimer = setTimeout(() => {
+        resumeTimer = null;
+        emblaApi.plugins().autoScroll?.play();
+      }, 3000);
+    };
+
+    root.addEventListener("pointerdown", handlePointerDown, { capture: true });
+    emblaApi.on("settle", scheduleResume);
+
+    return () => {
+      clearResume();
+      root.removeEventListener("pointerdown", handlePointerDown, { capture: true });
+      emblaApi.off("settle", scheduleResume);
+    };
+  }, [emblaApi]);
 
   useEffect(() => {
     if (!AWARDS || AWARDS.length === 0) return;
@@ -137,8 +175,7 @@ export default function AwardsSection() {
                           alt={award.name}
                           width={160}
                           height={100}
-                          className="h-full w-auto object-contain pointer-events-none"
-                          style={{ display: "block" }}
+                          className="h-full w-auto object-contain pointer-events-none block"
                           loading="lazy"
                           decoding="async"
                         />
