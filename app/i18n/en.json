@@ -27,6 +27,9 @@
   "whatsapp": {
     "title": "Contact Us on WhatsApp",
     "qr_label": "Scan the QR code to chat directly",
+    "qr_loading": "Generating QR code…",
+    "qr_error": "Could not load the QR code.",
+    "qr_retry": "Try again",
     "placeholder": "Type your message here...",
     "online": "Online Now",
     "send": "Start Chatting"
@@ -172,6 +175,7 @@
     "refreshing": "Refreshing...",
     "loading": "Loading...",
     "noJobsAvailable": "No Jobs Available",
+    "openPositions": "Open Positions",
     "noJobsMessage": "We are sorry, we do not have any vacancies at the moment. Please check back later or follow us on social media for new opportunities.",
     "jobType": "Job Type",
     "experience": "Experience",
@@ -214,7 +218,9 @@
     "success_title": "Successfully Sent",
     "error_title": "An Error Occurred",
     "recaptcha_not_ready": "ReCAPTCHA is not ready",
-    "error_retry": "An error occurred while sending the request. Please try again later."
+    "error_retry": "An error occurred while sending the request. Please try again later.",
+    "offline_title": "You are offline",
+    "offline_retry": "Check your internet connection, then try again. Your input is saved on this device."
   },
   "errors": {
     "field_required": "This's field is required.",
@@ -227,6 +233,19 @@
     "message_too_short": "The message is too short.",
     "file_too_large": "The file size exceeds the limit.",
     "invalid_file_type": "Invalid file type. Please upload a valid PDF.",
+    "invalid_name": "Please enter a valid name.",
+    "invalid_value": "Please enter a valid value.",
+    "invalid_message": "The message contains invalid characters.",
+    "email_too_long": "Email is too long.",
+    "message_too_long": "The message is too long.",
+    "security_check_failed": "The security check failed. Please try again.",
+    "security_check_unavailable": "We could not complete the security check. Please try again later.",
+    "too_many_attempts": "Too many attempts. Please wait a moment and try again.",
+    "request_too_large": "The submitted data is too large.",
+    "email_temporarily_unavailable": "Our email service is temporarily unavailable. Please try again later.",
+    "email_delivery_failed": "We could not send your message right now. Please try again later.",
+    "email_failed_contact_support": "We could not send your message. Please contact us at info@hoodadellaw.com and we will help you directly.",
+    "server_error_contact_support": "Something went wrong on our side. Please try again later, or contact us at info@hoodadellaw.com.",
     "error_fetching_data": "Unable to fetch data at the moment.",
     "retry_fetch": "Retry",
     "no_data_stats": "No statistics available at the moment.",
