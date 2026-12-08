@@ -1,5 +1,6 @@
+/* biome-ignore-all lint/security/noDangerouslySetInnerHtml: CSS_REVEAL_SCRIPT is a constant internal string (critical-css.ts), nonce-covered */
 import { Icon } from "@iconify/react";
-import { useMemo } from "react";
+import { useMemo, useState } from "react";
 import { Button } from "react-aria-components";
 import { I18nextProvider, useTranslation } from "react-i18next";
 import { Provider as ReduxProvider } from "react-redux";
@@ -22,14 +23,20 @@ import "./icons";
 import { LanguageManager } from "./components";
 import { DEFAULT_LANGUAGE, SUPPORTED_LANGUAGES } from "./constants";
 import { localeCookie } from "./cookies.server";
+import { CRITICAL_CSS, CSS_REVEAL_SCRIPT } from "./critical-css";
+import { buildContentSecurityPolicy, CSP_STYLE_HASH, createCspNonce } from "./csp.server";
 import { createI18nInstance } from "./i18n";
 import { getLang } from "./i18n/server";
 import NotFound from "./routes/not-found";
-import { store } from "./store";
+import { makeStore } from "./store";
 
 // All fonts used by the app are self-hosted in /public/fonts (see app.css).
 // The previous Inter stylesheet was unused and render-blocking. Preloading the
 // two primary faces reduces font-swap layout shifts.
+// Preload the primary faces so font swaps happen as early as possible
+// (ideally before the critical-CSS visibility gate lifts). The gate in
+// critical-css.ts absorbs the Slow-3G CSS-contention cost these preloads
+// would otherwise cause.
 export const links: Route.LinksFunction = () => [
   {
     rel: "preload",
@@ -52,34 +59,65 @@ export const links: Route.LinksFunction = () => [
     href: "/fonts/sakkal-majalla.woff2",
     crossOrigin: "anonymous",
   },
+  {
+    rel: "preload",
+    as: "font",
+    type: "font/woff2",
+    href: "/fonts/sakkal-majalla-bold.woff2",
+    crossOrigin: "anonymous",
+  },
 ];
+
+// Local parity for the Netlify headers below; static assets are covered by
+// netlify.toml in production. Loader headers (e.g. Set-Cookie) still win.
+const STATIC_SECURITY_HEADERS = {
+  "X-Content-Type-Options": "nosniff",
+  "X-Frame-Options": "DENY",
+  "Referrer-Policy": "strict-origin-when-cross-origin",
+  "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+};
+
+export const headers: Route.HeadersFunction = ({ loaderHeaders }) => {
+  const nonce = loaderHeaders.get("x-csp-nonce"),
+    policy = buildContentSecurityPolicy(nonce, loaderHeaders.get("x-csp-style-hash"));
+  return {
+    ...STATIC_SECURITY_HEADERS,
+    "Content-Security-Policy": policy,
+    // Internal: read (and deleted) by entry.server.tsx for SSR nonce plumbing.
+    ...(nonce ? { "x-csp-nonce": nonce } : {}),
+  };
+};
 
 export const loader = async ({ request, url }: LoaderFunctionArgs) => {
   const cookieHeader = request.headers.get("Cookie"),
     locale = await getLang(request, url),
-    currentCookieValue = await localeCookie.parse(cookieHeader);
+    currentCookieValue = await localeCookie.parse(cookieHeader),
+    nonce = createCspNonce(),
+    cspHeaders = { "x-csp-nonce": nonce, "x-csp-style-hash": CSP_STYLE_HASH };
 
   if (currentCookieValue !== locale) {
     return data(
-      { locale },
+      { locale, nonce },
       {
         headers: {
+          ...cspHeaders,
           "Set-Cookie": await localeCookie.serialize(locale),
         },
       },
     );
   }
 
-  return data({ locale });
+  return data({ locale, nonce }, { headers: cspHeaders });
 };
 
 export function Layout({ children }: { children: React.ReactNode }) {
-  const rootData = useRouteLoaderData("root") as { locale?: Locale } | undefined,
+  const rootData = useRouteLoaderData("root") as { locale?: Locale; nonce?: string } | undefined,
     locale = rootData?.locale ?? DEFAULT_LANGUAGE,
-    instance = useMemo(() => createI18nInstance(locale), [locale]);
+    instance = useMemo(() => createI18nInstance(locale), [locale]),
+    [reduxStore] = useState(makeStore);
 
   return (
-    <ReduxProvider store={store}>
+    <ReduxProvider store={reduxStore}>
       <I18nextProvider i18n={instance}>
         <LanguageManager>
           <html lang={locale} dir={SUPPORTED_LANGUAGES[locale].direction}>
@@ -89,12 +127,21 @@ export function Layout({ children }: { children: React.ReactNode }) {
               <link rel="icon" href="/icon.svg" type="image/svg+xml"></link>
               <Meta />
               <Links />
+              <style id="critical-css">{CRITICAL_CSS}</style>
+              {/* Paint gate is a production-build optimization; in dev it
+                  interferes with React Router's critical-CSS lifecycle. */}
+              {import.meta.env.PROD && (
+                <script
+                  nonce={rootData?.nonce}
+                  dangerouslySetInnerHTML={{ __html: CSS_REVEAL_SCRIPT }}
+                />
+              )}
             </head>
             <body>
               {children}
 
-              <ScrollRestoration />
-              <Scripts />
+              <ScrollRestoration nonce={rootData?.nonce} />
+              <Scripts nonce={rootData?.nonce} />
             </body>
           </html>
         </LanguageManager>
