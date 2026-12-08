@@ -10,11 +10,23 @@ export type ApplicationFormOutput = z.output<typeof CHECK_JOB_APPLICATION_SCHEMA
 
 type ServerFieldErrors = Record<string, string[] | undefined>;
 
+export type EmailErrorCode =
+  | "email_not_configured"
+  | "email_auth_failed"
+  | "email_rate_limited"
+  | "email_rejected"
+  | "email_unavailable"
+  | "email_delivery_failed";
+
 export type FormResponse =
   | { status: "success" }
   | { status: "validation_failed"; errors: ServerFieldErrors }
-  | { status: "bot_detected"; message?: string }
-  | { status: "server_error" };
+  | { status: "bot_detected"; code?: "security_check_failed"; message?: string }
+  | { status: "verification_unavailable"; code?: "security_check_unavailable"; message?: string }
+  | { status: "payload_too_large"; message?: string }
+  | { status: "rate_limited"; retryAfterSeconds?: number; message?: string }
+  | { status: "email_error"; code: EmailErrorCode; message?: string }
+  | { status: "server_error"; code?: string };
 
 export interface ArticleMark {
   type: string;
@@ -39,6 +51,8 @@ export interface ArticleNode {
     src?: string;
     alt?: string;
     title?: string;
+    width?: number;
+    height?: number;
   };
 }
 

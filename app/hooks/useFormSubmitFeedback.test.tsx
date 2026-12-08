@@ -82,10 +82,50 @@ describe("useFormSubmitFeedback", () => {
     rerender(props(response, "idle"));
 
     expect(t).toHaveBeenCalledWith("toast.error_title");
-    expect(t).toHaveBeenCalledWith("toast.error_retry");
+    expect(t).toHaveBeenCalledWith("errors.server_error_contact_support");
     expect(mockedToastError).toHaveBeenCalledWith("toast.error_title", {
-      description: "toast.error_retry",
+      description: "errors.server_error_contact_support",
       icon: expect.anything(),
     });
+  });
+
+  it.each([
+    ["bot_detected", "errors.security_check_failed"],
+    ["verification_unavailable", "errors.security_check_unavailable"],
+    ["rate_limited", "errors.too_many_attempts"],
+    ["payload_too_large", "errors.request_too_large"],
+  ] as const)("maps %s to its actionable message", (status, description) => {
+    const { t, props } = setup();
+    const response = { status } as FormResponse;
+    const { rerender } = renderHook(useFormSubmitFeedback, {
+      initialProps: props(undefined, "idle"),
+    });
+
+    rerender(props(response, "idle"));
+
+    expect(t).toHaveBeenCalledWith(description);
+    expect(mockedToastError).toHaveBeenCalledWith("toast.error_title", {
+      description,
+      icon: expect.anything(),
+    });
+  });
+
+  it.each([
+    ["email_unavailable", "errors.email_temporarily_unavailable"],
+    ["email_rate_limited", "errors.email_temporarily_unavailable"],
+    ["email_delivery_failed", "errors.email_delivery_failed"],
+    ["email_auth_failed", "errors.email_failed_contact_support"],
+    ["email_not_configured", "errors.email_failed_contact_support"],
+    ["email_rejected", "errors.email_failed_contact_support"],
+  ] as const)("maps email code %s to its message", (code, description) => {
+    const { t, props } = setup();
+    const response: FormResponse = { status: "email_error", code };
+    const { rerender } = renderHook(useFormSubmitFeedback, {
+      initialProps: props(undefined, "idle"),
+    });
+
+    rerender(props(response, "idle"));
+
+    expect(t).toHaveBeenCalledWith(description);
   });
 });

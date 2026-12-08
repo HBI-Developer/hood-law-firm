@@ -10,6 +10,38 @@ interface FeedbackFetcher {
   state: string;
 }
 
+/**
+ * User-actionable copy per failure class: retry later where waiting helps
+ * (outages, rate limits, security-check hiccups), and contact-support copy
+ * where only the site operator can fix it (email auth/config/sender).
+ * Vendor details never reach the user; they are logged server-side.
+ */
+function descriptionFor(
+  response: Exclude<FormResponse, { status: "success" | "validation_failed" }>,
+  t: TFunction,
+): string {
+  switch (response.status) {
+    case "rate_limited":
+      return t("errors.too_many_attempts");
+    case "payload_too_large":
+      return t("errors.request_too_large");
+    case "bot_detected":
+      return t("errors.security_check_failed");
+    case "verification_unavailable":
+      return t("errors.security_check_unavailable");
+    case "email_error":
+      if (response.code === "email_rate_limited" || response.code === "email_unavailable") {
+        return t("errors.email_temporarily_unavailable");
+      }
+      if (response.code === "email_delivery_failed") {
+        return t("errors.email_delivery_failed");
+      }
+      return t("errors.email_failed_contact_support");
+    default:
+      return t("errors.server_error_contact_support");
+  }
+}
+
 /** Handles the shared success / validation / error response of both forms. */
 export function useFormSubmitFeedback<T extends FieldValues>({
   fetcher,
@@ -40,7 +72,7 @@ export function useFormSubmitFeedback<T extends FieldValues>({
       });
     } else {
       toast.error(t("toast.error_title"), {
-        description: t("toast.error_retry"),
+        description: descriptionFor(response, t),
         icon: <Icon icon="solar:danger-bold-duotone" className="text-red-500 w-6 h-6" />,
       });
     }
