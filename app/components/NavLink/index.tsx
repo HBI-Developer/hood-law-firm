@@ -3,7 +3,7 @@ import { useDispatch, useStore } from "react-redux";
 import { useMatch, useNavigate, useResolvedPath } from "react-router";
 import { ANIMATION_DURATION } from "~/constants";
 import type { RootState } from "~/store";
-import { isLoading } from "~/store/slices/loading";
+import { markPendingNavigation } from "~/store/slices/loading";
 
 interface Props {
   to: string;
@@ -36,7 +36,7 @@ export default function NavLink({ to, children, className, end, onClick }: Props
         return;
       }
 
-      dispatch(isLoading());
+      dispatch(markPendingNavigation());
       const generation = store.getState().loading.generation;
 
       navigationTimer.current = setTimeout(() => {

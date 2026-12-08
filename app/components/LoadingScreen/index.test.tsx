@@ -18,11 +18,12 @@ describe("LoadingScreen", () => {
     const { container, rerender } = render(<LoadingScreen open />);
     const overlay = overlayOf(container) as HTMLElement;
 
-    expect(overlay.style.opacity).toBe("1");
+    expect(overlay.classList.contains("opacity-100")).toBe(true);
 
     rerender(<LoadingScreen open={false} />);
-    expect(overlay.style.opacity).toBe("0");
-    expect(overlay.style.transition).toContain("300ms");
+    expect(overlay.classList.contains("opacity-0")).toBe(true);
+    expect(overlay.classList.contains("transition-opacity")).toBe(true);
+    expect(overlay.classList.contains("duration-300")).toBe(true);
 
     act(() => vi.advanceTimersByTime(299));
     expect(container.contains(overlay)).toBe(true);
@@ -42,8 +43,35 @@ describe("LoadingScreen", () => {
     act(() => vi.advanceTimersByTime(20));
 
     expect(overlayOf(container)).toBe(overlay);
-    expect(overlay.style.opacity).toBe("1");
+    expect(overlay.classList.contains("opacity-100")).toBe(true);
     expect(overlay.style.animation).toBe("");
+  });
+
+  it("accumulates up to three ripples while open and clears them on hide", () => {
+    const { container, rerender } = render(<LoadingScreen open />);
+    const ripples = () => container.querySelectorAll('[class*="ripple-effect"]');
+
+    expect(ripples()).toHaveLength(0);
+
+    act(() => vi.advanceTimersByTime(700));
+    expect(ripples()).toHaveLength(1);
+
+    act(() => vi.advanceTimersByTime(700));
+    expect(ripples()).toHaveLength(2);
+
+    act(() => vi.advanceTimersByTime(700));
+    expect(ripples()).toHaveLength(3);
+
+    // The slice(-2) window caps the ripple set at three.
+    act(() => vi.advanceTimersByTime(700));
+    expect(ripples()).toHaveLength(3);
+
+    rerender(<LoadingScreen open={false} />);
+    act(() => vi.advanceTimersByTime(300));
+    expect(overlayOf(container)).toBeNull();
+
+    rerender(<LoadingScreen open />);
+    expect(ripples()).toHaveLength(0);
   });
 
   it("fades in again after a full hide", () => {
@@ -55,9 +83,9 @@ describe("LoadingScreen", () => {
 
     rerender(<LoadingScreen open />);
     const overlay = overlayOf(container) as HTMLElement;
-    expect(overlay.style.opacity).toBe("0");
+    expect(overlay.classList.contains("opacity-0")).toBe(true);
 
     act(() => vi.advanceTimersByTime(20));
-    expect(overlay.style.opacity).toBe("1");
+    expect(overlay.classList.contains("opacity-100")).toBe(true);
   });
 });

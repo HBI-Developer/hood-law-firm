@@ -62,12 +62,13 @@ export default function useImagesTracker({
     // Stryker restore all
 
     const settleIfDone = () => {
+      // Stryker disable next-line ConditionalExpression,LogicalOperator: after unmount or force-settle the state is already final
       if (disposed || forceSettled) return;
       if (pending.size === 0) setIsLoaded(true);
     };
 
     const forceSettle = () => {
-      if (disposed) return;
+      // Cleanup clears the watchdog, so this cannot fire after disposal.
       forceSettled = true;
       setIsLoaded(true);
     };
@@ -77,7 +78,7 @@ export default function useImagesTracker({
       pending.add(image);
 
       const done = () => {
-        if (disposed) return;
+        // Unmount detaches listeners; settleIfDone still guards disposal.
         pending.delete(image);
         detach(image);
         settleIfDone();
@@ -109,8 +110,11 @@ export default function useImagesTracker({
       let added = false;
       for (const image of found) {
         if (sources.get(image) === image.src) continue;
+        // Stryker disable next-line CallExpression: attach() immediately restores this entry
         detach(image);
+        // Stryker disable next-line CallExpression: attach() immediately re-adds this image
         pending.delete(image);
+        // Stryker disable next-line CallExpression: attach() immediately rewrites this source
         sources.delete(image);
         added = true;
         attach(image);

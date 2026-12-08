@@ -47,11 +47,7 @@ export default function LoadingScreen({ open }: { open: boolean }) {
   return (
     <div
       data-loading-overlay=""
-      className="fixed inset-0 z-200 flex items-center justify-center bg-primary"
-      style={{
-        opacity: visible ? 1 : 0,
-        transition: `opacity ${ANIMATION_DURATION}ms ease-out`,
-      }}
+      className={`fixed inset-0 z-200 flex items-center justify-center bg-primary transition-opacity duration-300 ease-out ${visible ? "opacity-100" : "opacity-0"}`}
     >
       <div className="relative w-48 h-48 flex items-center justify-center">
         {ripples.map((id) => (

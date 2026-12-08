@@ -1,4 +1,5 @@
 import { act, fireEvent, render, renderHook, screen, waitFor } from "@testing-library/react";
+import { useState } from "react";
 import { describe, expect, it, vi } from "vitest";
 import useImagesTracker from "./useImagesTracker";
 
@@ -46,12 +47,55 @@ function PreloadedImage() {
   );
 }
 
+function LazyDefaultImage() {
+  const { tracker, isLoaded } = useImagesTracker();
+
+  return (
+    <div ref={tracker}>
+      <img src="/lazy.png" loading="lazy" alt="" />
+      <span data-testid="status">{isLoaded ? "loaded" : "loading"}</span>
+    </div>
+  );
+}
+
 function LazyImage() {
   const { tracker, isLoaded } = useImagesTracker({ criticalOnly: true });
 
   return (
     <div ref={tracker}>
       <img src="/lazy.png" loading="lazy" alt="" />
+      <span data-testid="status">{isLoaded ? "loaded" : "loading"}</span>
+    </div>
+  );
+}
+
+function CriticalImage({
+  rect,
+  criticalOnly = true,
+}: {
+  rect: Partial<DOMRect>;
+  criticalOnly?: boolean;
+}) {
+  const { tracker, isLoaded } = useImagesTracker(criticalOnly ? { criticalOnly: true } : {});
+
+  return (
+    <div ref={tracker}>
+      <img
+        ref={(element) => {
+          if (element) {
+            element.getBoundingClientRect = () =>
+              ({
+                top: 0,
+                bottom: 100,
+                left: 0,
+                right: 100,
+                ...rect,
+              }) as DOMRect;
+          }
+        }}
+        src="/critical.png"
+        alt=""
+      />
       <span data-testid="status">{isLoaded ? "loaded" : "loading"}</span>
     </div>
   );
@@ -83,6 +127,22 @@ function StalledImage() {
   return (
     <div ref={tracker}>
       <img src="/stalled.png" alt="" />
+      <span data-testid="status">{isLoaded ? "loaded" : "loading"}</span>
+    </div>
+  );
+}
+
+function WatchdogThenImage() {
+  const { tracker, isLoaded } = useImagesTracker({ timeoutMs: 1000 });
+  const [showLate, setShowLate] = useState(false);
+
+  return (
+    <div ref={tracker}>
+      <img src="/stalled.png" alt="" />
+      {showLate && <img src="/late.png" alt="" />}
+      <button type="button" onClick={() => setShowLate(true)}>
+        add
+      </button>
       <span data-testid="status">{isLoaded ? "loaded" : "loading"}</span>
     </div>
   );
@@ -226,6 +286,96 @@ describe("useImagesTracker", () => {
     expect(screen.getByTestId("status")).toHaveTextContent("loaded");
   });
 
+  it("critical mode ignores images above, left of, and below the viewport", () => {
+    const { unmount } = render(<CriticalImage rect={{ bottom: -1 }} />);
+    expect(screen.getByTestId("status")).toHaveTextContent("loaded");
+    unmount();
+
+    const { unmount: unmountLeft } = render(
+      <CriticalImage rect={{ left: window.innerWidth + 1, right: window.innerWidth + 100 }} />,
+    );
+    expect(screen.getByTestId("status")).toHaveTextContent("loaded");
+    unmountLeft();
+
+    render(<CriticalImage rect={{ left: -100, right: -1 }} />);
+    expect(screen.getByTestId("status")).toHaveTextContent("loaded");
+  });
+
+  it("critical mode tracks an in-viewport image", () => {
+    render(<CriticalImage rect={{}} />);
+
+    expect(screen.getByTestId("status")).toHaveTextContent("loading");
+  });
+
+  it("critical mode honours the viewport boundaries", () => {
+    const { unmount } = render(<CriticalImage rect={{ top: window.innerHeight }} />);
+    expect(screen.getByTestId("status")).toHaveTextContent("loaded");
+    unmount();
+
+    const { unmount: unmountBottom } = render(<CriticalImage rect={{ top: -100, bottom: 0 }} />);
+    expect(screen.getByTestId("status")).toHaveTextContent("loading");
+    unmountBottom();
+
+    const { unmount: unmountLeft } = render(
+      <CriticalImage rect={{ left: window.innerWidth, right: window.innerWidth + 100 }} />,
+    );
+    expect(screen.getByTestId("status")).toHaveTextContent("loaded");
+    unmountLeft();
+
+    render(<CriticalImage rect={{ left: -100, right: 0 }} />);
+    expect(screen.getByTestId("status")).toHaveTextContent("loading");
+  });
+
+  it("tracks lazy images unless critical mode is enabled", () => {
+    render(<LazyDefaultImage />);
+
+    expect(screen.getByTestId("status")).toHaveTextContent("loading");
+  });
+
+  it("tracks images by default even when they are offscreen", () => {
+    render(<CriticalImage rect={{ top: 5000, bottom: 5100 }} criticalOnly={false} />);
+
+    expect(screen.getByTestId("status")).toHaveTextContent("loading");
+  });
+
+  it("re-attaches an image that leaves and returns with the same src", async () => {
+    const { container } = render(<TrackedImages sources={["/again.png"]} />);
+    const image = container.querySelector("img") as HTMLImageElement;
+    const wrapper = image.parentElement as HTMLDivElement;
+
+    image.remove();
+    await waitFor(() => expect(screen.getByTestId("status")).toHaveTextContent("loaded"));
+
+    wrapper.appendChild(image);
+    await waitFor(() => expect(screen.getByTestId("status")).toHaveTextContent("loading"));
+
+    fireEvent.load(image);
+    expect(screen.getByTestId("status")).toHaveTextContent("loaded");
+  });
+
+  it("detaches both listeners once an image settles", () => {
+    const { container } = render(<TrackedImages sources={["/a.png"]} />);
+    const image = container.querySelector("img") as HTMLImageElement;
+    const remove = vi.spyOn(image, "removeEventListener");
+
+    fireEvent.load(image);
+
+    expect(remove).toHaveBeenCalledWith("load", expect.any(Function));
+    expect(remove).toHaveBeenCalledWith("error", expect.any(Function));
+  });
+
+  it("detaches listeners when an image leaves the DOM", async () => {
+    const { container, rerender } = render(<TrackedImages sources={["/a.png", "/b.png"]} />);
+    const images = container.querySelectorAll("img");
+    const remove = vi.spyOn(images[1], "removeEventListener");
+
+    fireEvent.load(images[0]);
+    rerender(<TrackedImages sources={["/a.png"]} />);
+
+    await waitFor(() => expect(remove).toHaveBeenCalled());
+    expect(screen.getByTestId("status")).toHaveTextContent("loaded");
+  });
+
   it("ignores images inside an excluded overlay subtree", () => {
     render(<ImageWithOverlay />);
 
@@ -251,6 +401,23 @@ describe("useImagesTracker", () => {
       expect(screen.getByTestId("status")).toHaveTextContent("loaded");
 
       fireEvent.load(container.querySelector("img") as HTMLImageElement);
+      expect(screen.getByTestId("status")).toHaveTextContent("loaded");
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it("stays settled when an image is added after the watchdog fired", async () => {
+    vi.useFakeTimers();
+    try {
+      render(<WatchdogThenImage />);
+      act(() => vi.advanceTimersByTime(1000));
+      expect(screen.getByTestId("status")).toHaveTextContent("loaded");
+
+      await act(async () => {
+        fireEvent.click(screen.getByRole("button", { name: "add" }));
+      });
+
       expect(screen.getByTestId("status")).toHaveTextContent("loaded");
     } finally {
       vi.useRealTimers();
