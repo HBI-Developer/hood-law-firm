@@ -5,6 +5,11 @@ on:
     branches: [main]
   pull_request:
   workflow_dispatch:
+    inputs:
+      monkey_seeds:
+        description: "Monkey sweep seeds (e.g. 1-20 or 3,7,42); empty = fast monkey suite"
+        required: false
+        type: string
   schedule:
     - cron: "0 3 * * *"
 
@@ -65,3 +70,37 @@ jobs:
         with:
           name: mutation-report
           path: reports/mutation/
+
+  monkey:
+    name: Monkey (gremlins) testing
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - uses: pnpm/action-setup@b906affcce14559ad1aafd4ab0e942779e9f58b1 # v4
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
+        with:
+          node-version: 24
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm db:migrate
+      # Desktop + Pixel 7 (mobile) are both Chromium; no WebKit needed.
+      - run: pnpm exec playwright install --with-deps chromium
+      - name: Run monkey suite (fast on PR/push, seed sweep nightly/on dispatch)
+        run: |
+          if [ "${{ github.event_name }}" = "schedule" ]; then
+            pnpm test:e2e:monkey:sweep
+          elif [ -n "${{ inputs.monkey_seeds }}" ]; then
+            pnpm test:e2e:monkey:sweep -- --seeds "${{ inputs.monkey_seeds }}"
+          else
+            pnpm test:e2e:monkey
+          fi
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        if: always()
+        with:
+          name: monkey-report
+          path: |
+            reports/e2e/monkey/
+            reports/e2e/monkey-results.json
+            playwright-report-monkey/
+            test-results/monkey-artifacts/
