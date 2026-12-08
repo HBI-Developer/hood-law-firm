@@ -14,7 +14,10 @@ export default defineConfig({
         manualChunks(id) {
           if (!id.includes("node_modules")) return;
           if (/react-aria-components|@react-aria|@react-stately/.test(id)) return "ui-aria";
-          if (/react-phone-number-input|libphonenumber-js/.test(id)) return "forms-vendor";
+          // NOTE: no manual chunk for react-phone-number-input/libphonenumber.
+          // Pinning it made Rollup tuck core `react` (CJS) into that chunk,
+          // forcing every page to preload it. Left natural, the phone lib is
+          // a shared chunk referenced only by the contact/careers routes.
         },
       },
     },
