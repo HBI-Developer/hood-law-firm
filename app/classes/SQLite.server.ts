@@ -1,4 +1,18 @@
-import { and, asc, count, desc, eq, gt, type InferSelectModel, lt, or, sql } from "drizzle-orm";
+import {
+  and,
+  asc,
+  type Column,
+  count,
+  desc,
+  eq,
+  gt,
+  type InferSelectModel,
+  lt,
+  or,
+  type SQL,
+  sql,
+} from "drizzle-orm";
+import type { SQLiteTable } from "drizzle-orm/sqlite-core";
 import { DEFAULT_LANGUAGE } from "~/constants";
 import { db, dbWritable } from "~/databases/config.server";
 import {
@@ -69,6 +83,37 @@ async function findAdjacentArticle(
   }
 
   return [article, error] as const;
+}
+
+function getPaged<TTable extends SQLiteTable>(
+  table: TTable,
+  langColumn: Column,
+  orderBy: SQL[],
+  lang: Locale,
+  page: number,
+  pageSize: number,
+) {
+  // Count and page are read inside one transaction so a concurrent
+  // insert cannot shift the page between the two queries.
+  const result = db.transaction((tx) => {
+    const [{ value: totalCount }] = tx
+      .select({ value: count() })
+      .from(table)
+      .where(eq(langColumn, resolveLang(lang)))
+      .all();
+    const items = tx
+      .select()
+      .from(table)
+      .where(eq(langColumn, resolveLang(lang)))
+      .orderBy(...orderBy)
+      .limit(pageSize)
+      .offset((page - 1) * pageSize)
+      .all();
+
+    return { items, totalCount: totalCount || 0 };
+  });
+
+  return [result, false] as const;
 }
 
 export default class SQLite implements HoodDatabase {
@@ -229,27 +274,7 @@ export default class SQLite implements HoodDatabase {
 
   async getCareersPage(lang: Locale, page: number, pageSize: number) {
     try {
-      // Count and page are read inside one transaction so a concurrent
-      // insert cannot shift the page between the two queries.
-      const result = db.transaction((tx) => {
-        const [{ value: totalCount }] = tx
-          .select({ value: count() })
-          .from(careers)
-          .where(eq(careers.lang, resolveLang(lang)))
-          .all();
-        const items = tx
-          .select()
-          .from(careers)
-          .where(eq(careers.lang, resolveLang(lang)))
-          .orderBy(desc(careers.id))
-          .limit(pageSize)
-          .offset((page - 1) * pageSize)
-          .all();
-
-        return { items, totalCount: totalCount || 0 };
-      });
-
-      return [result, false] as const;
+      return getPaged(careers, careers.lang, [desc(careers.id)], lang, page, pageSize);
     } catch {
       return [
         { items: [], totalCount: 0 } as {
@@ -291,25 +316,14 @@ export default class SQLite implements HoodDatabase {
 
   async getArticlesPage(lang: Locale, page: number, pageSize: number) {
     try {
-      const result = db.transaction((tx) => {
-        const [{ value: totalCount }] = tx
-          .select({ value: count() })
-          .from(articles)
-          .where(eq(articles.lang, resolveLang(lang)))
-          .all();
-        const items = tx
-          .select()
-          .from(articles)
-          .where(eq(articles.lang, resolveLang(lang)))
-          .orderBy(desc(articles.createdAt), desc(articles.id))
-          .limit(pageSize)
-          .offset((page - 1) * pageSize)
-          .all();
-
-        return { items, totalCount: totalCount || 0 };
-      });
-
-      return [result, false] as const;
+      return getPaged(
+        articles,
+        articles.lang,
+        [desc(articles.createdAt), desc(articles.id)],
+        lang,
+        page,
+        pageSize,
+      );
     } catch {
       return [
         { items: [], totalCount: 0 } as {

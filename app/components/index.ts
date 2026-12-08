@@ -10,4 +10,5 @@ export { default as LoadingScreen } from "./LoadingScreen";
 export { default as NavLink } from "./NavLink";
 export { default as ReadingProgressBar } from "./ReadingProgressBar";
 export { default as RecaptchaManager } from "./RecaptchaManager";
+export { default as RouteErrorBoundary } from "./RouteErrorBoundary";
 export { default as WhatsAppWidget } from "./WhatsAppWidget";

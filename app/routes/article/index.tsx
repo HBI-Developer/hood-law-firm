@@ -3,7 +3,7 @@ import { type RefObject, useRef } from "react";
 import { useTranslation } from "react-i18next";
 import { useSelector } from "react-redux";
 import { data, type LoaderFunctionArgs, useLoaderData } from "react-router";
-import { ArticleContent, NavLink, ReadingProgressBar } from "~/components";
+import { ArticleContent, NavLink } from "~/components";
 import { hooddb } from "~/constants.server";
 import {
   legacyViewedArticlesCookie,
@@ -15,12 +15,11 @@ import { getFixedT } from "~/i18n/server";
 import { getClientIp, submissionRateLimiter } from "~/services/rateLimit.server";
 import type { RootState } from "~/store";
 import calculateReadingTime from "~/utils/calculateReadingTime";
-import getReadingTime from "~/utils/getReadingTime";
 import { createMeta, pageMetaTags } from "~/utils/meta";
-import parseArticleContent from "~/utils/parseArticleContent";
 import { addViewedArticle, normalizeViewedArticles } from "~/utils/viewedArticles";
 import getArticleSummary from "../blog/functions/getArticleSummary";
-import getViews from "./functions/getViews";
+import ArticleHeader from "./components/ArticleHeader";
+import loadParsedArticle from "./functions/loadParsedArticle";
 
 const ARTICLE_VIEW_RATE_LIMIT = 30,
   RATE_LIMIT_WINDOW_MS = 60_000;
@@ -31,15 +30,11 @@ export const loader = async ({ request, params, url }: LoaderFunctionArgs) => {
 
   if (!lang || !slug) throw data({ message: "Not Found" }, { status: 404 });
 
-  const [article, error] = await hooddb.getArticle(lang, slug);
-
-  if (error) {
-    throw data({ message: "Internal Error" }, { status: 500 });
-  }
-
-  if (!article) {
-    throw data({ message: "Not Found" }, { status: 404 });
-  }
+  const { article, parsedContent, contentDocument } = await loadParsedArticle(
+    (articleLang, articleSlug) => hooddb.getArticle(articleLang, articleSlug),
+    lang,
+    slug,
+  );
 
   const cookieHeader = request.headers.get("Cookie");
   let viewedArticles: string[] = [];
@@ -74,20 +69,19 @@ export const loader = async ({ request, params, url }: LoaderFunctionArgs) => {
     }
   }
 
-  const parsedContent = parseArticleContent(article.content),
-    [prevArticle] = await hooddb.getPrevArticle(lang, article.createdAt, article.id),
+  const [prevArticle] = await hooddb.getPrevArticle(lang, article.createdAt, article.id),
     [nextArticle] = await hooddb.getNextArticle(lang, article.createdAt, article.id),
     readingTime = calculateReadingTime(parsedContent),
     summary = getArticleSummary(parsedContent),
     author = article.authorDetails,
     authorName = author ? (lang === "ar" ? author.nameAr : (author.nameEn ?? author.nameAr)) : null,
-    { content: rawContent, authorDetails: _authorDetails, ...articleFields } = article;
+    { content: _rawContent, authorDetails: _authorDetails, ...articleFields } = article;
 
   return data(
     {
       article: {
         ...articleFields,
-        contentDocument: parsedContent ?? rawContent,
+        contentDocument,
         views: updatedViews,
         readingTime,
         authorName,
@@ -125,36 +119,16 @@ export default function Article() {
 
   return (
     <div className="bg-gray-50 min-h-screen">
-      <ReadingProgressBar articleRef={articleContentRef as RefObject<HTMLElement>} />
-
-      <div className="bg-white border-b border-gray-200">
-        <div className="max-w-4xl mx-auto px-6 py-12">
-          <h1 className="text-3xl md:text-4xl font-bold text-secondary mb-6 leading-tight">
-            {article.title}
-          </h1>
-
-          <div className="flex flex-wrap items-center gap-x-6 gap-y-3 text-gray-600 text-sm border-t border-gray-200 pt-6">
-            <div className="flex items-center gap-2">
-              <Icon icon="lucide:calendar" className="w-4 h-4" />
-              <span>{formatDate(article.createdAt)}</span>
-            </div>
-            <div className="flex items-center gap-2">
-              <Icon icon="lucide:clock" className="w-4 h-4" />
-              <span>{getReadingTime(article.readingTime, locale)}</span>
-            </div>
-            <div className="flex items-center gap-2">
-              <Icon icon="lucide:eye" className="w-4 h-4" />
-              <span>{getViews(article.views, locale)}</span>
-            </div>
-            {article.authorName && (
-              <div className="flex items-center gap-2">
-                <Icon icon="uix:blog-author" className="w-4 h-4" />
-                <span>{article.authorName}</span>
-              </div>
-            )}
-          </div>
-        </div>
-      </div>
+      <ArticleHeader
+        title={article.title}
+        readingTime={article.readingTime}
+        locale={locale}
+        articleRef={articleContentRef as RefObject<HTMLElement>}
+        createdAt={article.createdAt}
+        views={article.views}
+        authorName={article.authorName}
+        formatDate={formatDate}
+      />
 
       {article.image && (
         <div className="max-w-4xl mx-auto px-6 mt-8">
