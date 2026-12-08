@@ -2,6 +2,7 @@ import { createHash, randomBytes } from "node:crypto";
 import { CRITICAL_CSS } from "./critical-css";
 
 /** sha256 (base64) of the inlined critical CSS, for CSP style-src-elem. */
+// Stryker disable next-line StringLiteral: "sha256" is the algorithm name createHash requires
 export const CSP_STYLE_HASH = createHash("sha256").update(CRITICAL_CSS).digest("base64");
 
 export function createCspNonce(): string {
@@ -45,13 +46,12 @@ export function buildContentSecurityPolicy(
   isDev: boolean = process.env.NODE_ENV !== "production",
 ): string {
   if (isDev) return DEV_POLICY;
+  // Dev policies returned above, so only production reaches this point:
+  // production bundles omit 'unsafe-eval' entirely, and style elements are
+  // limited to linked stylesheets plus hashed library/critical elements.
   const scriptSrc = [
     "'self'",
     nonce ? `'nonce-${nonce}'` : "'unsafe-inline'",
-    // Dev builds (React dev runtime / Vite HMR) evaluate code; production
-    // bundles only run a caught feature-probe Function("") that degrades
-    // gracefully, so production omits 'unsafe-eval' entirely.
-    ...(isDev ? ["'unsafe-eval'"] : []),
     // Without a nonce the fallback relies on 'unsafe-inline', which
     // 'strict-dynamic' would make CSP3 browsers ignore.
     ...(nonce ? ["'strict-dynamic'"] : []),
@@ -60,9 +60,7 @@ export function buildContentSecurityPolicy(
   ].join(" ");
   const styleElemSrc = [
     "'self'",
-    // Vite dev injects imported CSS as <style> elements via JS; production
-    // uses linked stylesheets plus hashed library/critical elements only.
-    ...(isDev || !styleHash ? ["'unsafe-inline'"] : [`'sha256-${styleHash}'`]),
+    ...(!styleHash ? ["'unsafe-inline'"] : [`'sha256-${styleHash}'`]),
     ...LIB_STYLE_HASHES.map((h) => `'sha256-${h}'`),
   ].join(" ");
 
