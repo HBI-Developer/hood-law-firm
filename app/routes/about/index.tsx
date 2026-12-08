@@ -10,7 +10,13 @@ export const loader = async ({ request, params, url }: LoaderFunctionArgs) => {
     [teamCollection, teamError] = await hooddb.getTeams((lang as Locale) || "en");
 
   return data({
-    team: teamCollection.map(({ id, job, name, image, bio }) => ({ id, job, name: name.replace(/-/g, '\u2011'), image, bio })),
+    team: teamCollection.map(({ id, job, name, image, bio }) => ({
+      id,
+      job,
+      name: name.replace(/-/g, "\u2011"),
+      image,
+      bio,
+    })),
     teamError,
     metaTags: pageMetaTags(t, t("link.about"), t("about.description")),
   });
