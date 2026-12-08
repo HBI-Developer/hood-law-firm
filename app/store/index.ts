@@ -16,4 +16,3 @@ export function makeStore() {
 export const store = makeStore();
 
 export type RootState = ReturnType<typeof store.getState>;
-export type AppStore = ReturnType<typeof makeStore>;

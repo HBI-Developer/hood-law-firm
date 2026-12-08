@@ -10,7 +10,7 @@ export type ApplicationFormOutput = z.output<typeof CHECK_JOB_APPLICATION_SCHEMA
 
 type ServerFieldErrors = Record<string, string[] | undefined>;
 
-export type EmailErrorCode =
+type EmailErrorCode =
   | "email_not_configured"
   | "email_auth_failed"
   | "email_rate_limited"
