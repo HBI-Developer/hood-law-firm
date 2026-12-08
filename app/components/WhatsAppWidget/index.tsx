@@ -11,6 +11,7 @@ import {
 } from "react-aria-components";
 import { useTranslation } from "react-i18next";
 import { PHONE_NUMBER } from "~/constants";
+import QrCode from "./QrCode";
 
 export default function WhatsAppWidget() {
   const { t, i18n } = useTranslation(),
@@ -18,7 +19,7 @@ export default function WhatsAppWidget() {
     waLink = `https://wa.me/${PHONE_NUMBER}?text=${encodeURIComponent(message)}`;
 
   return (
-    <div className="fixed bottom-6 left-6 z-50 flex flex-col items-end gap-4 pointer-events-none">
+    <div className="fixed bottom-6 left-6 z-50 flex flex-col items-end gap-4 pointer-events-none max-md:bottom-[calc(1.5rem+env(safe-area-inset-bottom))] max-md:left-[calc(1.5rem+env(safe-area-inset-left))]">
       <DialogTrigger>
         <Button
           aria-label={t("whatsapp.title")}
@@ -58,13 +59,7 @@ export default function WhatsAppWidget() {
                   <div className="p-6 space-y-6 overflow-y-auto">
                     <div className="flex flex-col items-center gap-4 bg-stone-50 p-6 rounded-2xl border border-stone-100">
                       <div className="bg-white p-3 rounded-xl shadow-inner border border-stone-100">
-                        <img
-                          src={`https://api.qrserver.com/v1/create-qr-code/?size=150x150&data=https://wa.me/${PHONE_NUMBER.replaceAll(" ", "")}`}
-                          alt="WhatsApp QR Code"
-                          className="w-36 h-36"
-                          loading="lazy"
-                          decoding="async"
-                        />
+                        <QrCode />
                       </div>
                       <div className="text-center">
                         <p className="text-sm font-secondary text-stone-500 mb-1">
@@ -88,7 +83,9 @@ export default function WhatsAppWidget() {
                       />
                       <Button
                         onPress={() => {
-                          window.open(waLink, "_blank");
+                          // Only clear once the chat actually opened; a
+                          // blocked popup (null) keeps the typed message.
+                          if (window.open(waLink, "_blank")) setMessage("");
                           close();
                         }}
                         className="w-full py-4 bg-green-600 text-white rounded-2xl font-bold font-secondary flex items-center justify-center gap-2 hover:bg-green-700 transition-all shadow-lg shadow-green-600/20"
