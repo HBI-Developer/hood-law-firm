@@ -49,6 +49,22 @@ export interface HoodDatabase {
     offset: number,
   ): Promise<readonly [Array<InferSelectModel<typeof articles>>, boolean]>;
 
+  getArticlesPage(
+    lang: Locale,
+    page: number,
+    pageSize: number,
+  ): Promise<
+    readonly [{ items: Array<InferSelectModel<typeof articles>>; totalCount: number }, boolean]
+  >;
+
+  getCareersPage(
+    lang: Locale,
+    page: number,
+    pageSize: number,
+  ): Promise<
+    readonly [{ items: Array<InferSelectModel<typeof careers>>; totalCount: number }, boolean]
+  >;
+
   getArticle(
     lang: Locale,
     slug: string,
@@ -57,14 +73,16 @@ export interface HoodDatabase {
   getPrevArticle(
     lang: Locale,
     time: number,
+    currentId?: number,
   ): Promise<readonly [InferSelectModel<typeof articles> | undefined, boolean]>;
 
   getNextArticle(
     lang: Locale,
     time: number,
+    currentId?: number,
   ): Promise<readonly [InferSelectModel<typeof articles> | undefined, boolean]>;
 
-  updateArticleViews(id: number, views: number): Promise<boolean>;
+  incrementArticleViews(id: number): Promise<readonly [number | null, boolean]>;
 
   getLegal(
     lang: Locale,
