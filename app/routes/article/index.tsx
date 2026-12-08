@@ -2,24 +2,28 @@ import { Icon } from "@iconify/react";
 import { type RefObject, useRef } from "react";
 import { useTranslation } from "react-i18next";
 import { useSelector } from "react-redux";
-import { createCookie, data, type LoaderFunctionArgs, useLoaderData } from "react-router";
+import { data, type LoaderFunctionArgs, useLoaderData } from "react-router";
 import { ArticleContent, NavLink, ReadingProgressBar } from "~/components";
 import { hooddb } from "~/constants.server";
+import {
+  legacyViewedArticlesCookie,
+  viewedArticlesCookie,
+  viewedArticlesTrackingEnabled,
+} from "~/cookies.server";
+import { dbWritable } from "~/databases/config.server";
 import { getFixedT } from "~/i18n/server";
+import { getClientIp, submissionRateLimiter } from "~/services/rateLimit.server";
 import type { RootState } from "~/store";
 import calculateReadingTime from "~/utils/calculateReadingTime";
 import getReadingTime from "~/utils/getReadingTime";
 import { createMeta, pageMetaTags } from "~/utils/meta";
-import { ignorePromise } from "~/utils/promises";
+import parseArticleContent from "~/utils/parseArticleContent";
+import { addViewedArticle, normalizeViewedArticles } from "~/utils/viewedArticles";
 import getArticleSummary from "../blog/functions/getArticleSummary";
 import getViews from "./functions/getViews";
 
-export const viewedArticlesCookie = createCookie("viewed_articles", {
-  path: "/",
-  sameSite: "lax",
-  httpOnly: false,
-  maxAge: 60 * 60 * 24,
-});
+const ARTICLE_VIEW_RATE_LIMIT = 30,
+  RATE_LIMIT_WINDOW_MS = 60_000;
 
 export const loader = async ({ request, params, url }: LoaderFunctionArgs) => {
   const t = await getFixedT(request, url),
@@ -37,32 +41,53 @@ export const loader = async ({ request, params, url }: LoaderFunctionArgs) => {
     throw data({ message: "Not Found" }, { status: 404 });
   }
 
-  const cookieHeader = request.headers.get("Cookie"),
-    viewedArticles = (await viewedArticlesCookie.parse(cookieHeader)) || [];
+  const cookieHeader = request.headers.get("Cookie");
+  let viewedArticles: string[] = [];
+
+  if (viewedArticlesTrackingEnabled) {
+    const signedViewed = await viewedArticlesCookie.parse(cookieHeader);
+    viewedArticles = Array.isArray(signedViewed)
+      ? normalizeViewedArticles(signedViewed)
+      : normalizeViewedArticles(await legacyViewedArticlesCookie.parse(cookieHeader));
+  }
 
   let updatedViews = article.views || 0,
     setCookieHeader: string | null = null;
 
-  if (!viewedArticles.includes(article.slug)) {
-    updatedViews += 1;
+  if (viewedArticlesTrackingEnabled && !viewedArticles.includes(article.slug)) {
+    const rateLimit = submissionRateLimiter.consume(
+      `article-view:${getClientIp(request)}`,
+      ARTICLE_VIEW_RATE_LIMIT,
+      RATE_LIMIT_WINDOW_MS,
+    );
 
-    ignorePromise(hooddb.updateArticleViews(article.id, updatedViews), "article view update");
+    if (dbWritable && rateLimit.allowed) {
+      // Atomic increment: two concurrent first views must not overwrite each other.
+      const [views, updateError] = await hooddb.incrementArticleViews(article.id);
 
-    viewedArticles.push(article.slug);
-    setCookieHeader = await viewedArticlesCookie.serialize(viewedArticles);
+      updatedViews = updateError || views === null ? (article.views ?? 0) : views;
+
+      if (!updateError) {
+        viewedArticles = addViewedArticle(viewedArticles, article.slug);
+        setCookieHeader = await viewedArticlesCookie.serialize(viewedArticles);
+      }
+    }
   }
 
-  const [prevArticle] = await hooddb.getPrevArticle(lang, article.createdAt),
-    [nextArticle] = await hooddb.getNextArticle(lang, article.createdAt),
-    readingTime = calculateReadingTime(article.content),
-    summary = getArticleSummary(article.content),
+  const parsedContent = parseArticleContent(article.content),
+    [prevArticle] = await hooddb.getPrevArticle(lang, article.createdAt, article.id),
+    [nextArticle] = await hooddb.getNextArticle(lang, article.createdAt, article.id),
+    readingTime = calculateReadingTime(parsedContent),
+    summary = getArticleSummary(parsedContent),
     author = article.authorDetails,
-    authorName = author ? (lang === "ar" ? author.nameAr : (author.nameEn ?? author.nameAr)) : null;
+    authorName = author ? (lang === "ar" ? author.nameAr : (author.nameEn ?? author.nameAr)) : null,
+    { content: rawContent, authorDetails: _authorDetails, ...articleFields } = article;
 
   return data(
     {
       article: {
-        ...article,
+        ...articleFields,
+        contentDocument: parsedContent ?? rawContent,
         views: updatedViews,
         readingTime,
         authorName,
@@ -135,6 +160,8 @@ export default function Article() {
         <div className="max-w-4xl mx-auto px-6 mt-8">
           <img
             src={article.image}
+            width={1600}
+            height={900}
             alt={article.title}
             className="w-full h-auto rounded-lg shadow-md"
             loading="lazy"
@@ -145,7 +172,7 @@ export default function Article() {
 
       <div className="max-w-4xl mx-auto px-6 py-12">
         <article ref={articleContentRef} className="bg-white rounded-lg shadow-sm p-8 md:p-12">
-          <ArticleContent contentJson={article.content} direction={direction} />
+          <ArticleContent content={article.contentDocument} direction={direction} />
 
           <div className="mt-12 pt-6 border-t border-gray-200 text-gray-500 text-sm italic">
             {t("article.last_modified")}: {formatDate(article.modifiedAt)}
