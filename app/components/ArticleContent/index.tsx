@@ -1,4 +1,5 @@
 import type { ArticleDocument, ArticleMark, ArticleNode } from "~/types";
+import parseArticleContent from "~/utils/parseArticleContent";
 
 /** Darken author-supplied inline colors that would fail contrast on white. */
 function readableInlineColor(color: string): string {
@@ -26,36 +27,83 @@ function readableInlineColor(color: string): string {
   return `#${[r, g, b].map((value) => value.toString(16).padStart(2, "0")).join("")}`;
 }
 
+const MAX_RENDER_DEPTH = 20;
+
+/** Only http(s), mailto and same-site references may become links. */
+function safeHref(href: string | undefined): string | undefined {
+  const value = href?.trim();
+  if (!value || value.startsWith("//")) return undefined;
+  if (value.startsWith("/") || value.startsWith("#") || value.startsWith("?")) return value;
+
+  const scheme = /^([a-z][a-z0-9+.-]*):/i.exec(value)?.[1]?.toLowerCase();
+  if (!scheme) return value;
+  return scheme === "http" || scheme === "https" || scheme === "mailto" ? value : undefined;
+}
+
+/** Only http(s), raster data URIs and same-site references may become images. */
+function safeImageSrc(src: string | undefined): string | undefined {
+  const value = src?.trim();
+  if (!value || value.startsWith("//")) return undefined;
+  if (value.startsWith("/")) return value;
+  if (/^data:image\/(png|jpeg|gif|webp|svg\+xml);/i.test(value)) return value;
+
+  const scheme = /^([a-z][a-z0-9+.-]*):/i.exec(value)?.[1]?.toLowerCase();
+  if (!scheme) return value;
+  return scheme === "http" || scheme === "https" ? value : undefined;
+}
+
+function safeTarget(target: string | undefined): string | undefined {
+  return target === "_blank" || target === "_self" || target === "_parent" || target === "_top"
+    ? target
+    : undefined;
+}
+
 export default function ArticleContent({
+  content,
   contentJson,
   direction = "ltr",
 }: {
-  contentJson: string;
+  /** Pre-parsed document (preferred), with contentJson kept for compatibility. */
+  content?: string | ArticleDocument | null;
+  contentJson?: string;
   direction?: "ltr" | "rtl";
 }) {
   const isRtl = direction === "rtl";
 
   /** Tiptap stores alignment in LTR terms; translate it for RTL content. */
-  const resolveTextAlign = (value?: string | null): React.CSSProperties["textAlign"] => {
-    if (isRtl && value === "left") return "right";
-    if (!isRtl && value === "right") return "left";
-    if (value === "left" || value === "right" || value === "center" || value === "justify") {
-      return value;
+  const resolveTextAlignClass = (value?: string | null): string => {
+    const align =
+      value === "left" || value === "right" || value === "center" || value === "justify"
+        ? value
+        : isRtl
+          ? "right"
+          : "left";
+    const physical =
+      isRtl && align === "left" ? "right" : !isRtl && align === "right" ? "left" : align;
+    switch (physical) {
+      case "right":
+        return "text-right";
+      case "center":
+        return "text-center";
+      case "justify":
+        return "text-justify";
+      default:
+        return "text-left";
     }
-    return isRtl ? "right" : "left";
   };
 
+  const source = content ?? contentJson ?? "",
+    doc = typeof source === "string" ? parseArticleContent(source) : source;
+
+  if (doc?.type !== "doc" || !Array.isArray(doc.content)) {
+    return (
+      <div className="prose max-w-none" dir={direction}>
+        {typeof source === "string" ? source : ""}
+      </div>
+    );
+  }
+
   try {
-    const doc = JSON.parse(contentJson) as ArticleDocument;
-
-    if (doc?.type !== "doc" || !Array.isArray(doc.content)) {
-      return (
-        <div className="prose max-w-none" dir={direction}>
-          {contentJson}
-        </div>
-      );
-    }
-
     // The page already owns the h1; shift article headings to start at h2.
     const contentLevels = doc.content
       .filter((node) => node.type === "heading")
@@ -89,18 +137,22 @@ export default function ArticleContent({
               </code>
             );
             break;
-          case "link":
+          case "link": {
+            const href = safeHref(mark.attrs?.href),
+              target = safeTarget(mark.attrs?.target);
             result = (
               <a
                 key={key}
-                href={mark.attrs?.href}
-                target={mark.attrs?.target}
+                href={href}
+                target={target}
+                rel={target === "_blank" ? "noreferrer noopener" : undefined}
                 className="text-side-2 hover:text-side-1 underline"
               >
                 {result}
               </a>
             );
             break;
+          }
           case "textStyle": {
             const style: React.CSSProperties = {};
             if (mark.attrs?.color) {
@@ -134,7 +186,9 @@ export default function ArticleContent({
       return result;
     };
 
-    const renderNode = (node: ArticleNode, index: number): React.ReactNode => {
+    const renderNode = (node: ArticleNode, index: number, depth = 0): React.ReactNode => {
+      if (depth > MAX_RENDER_DEPTH) return null;
+
       const key = `node-${index}`;
 
       switch (node.type) {
@@ -142,11 +196,10 @@ export default function ArticleContent({
           return (
             <p
               key={key}
-              className="mb-4 text-gray-800 leading-relaxed"
+              className={`mb-4 text-gray-800 leading-relaxed ${resolveTextAlignClass(node.attrs?.textAlign)}`}
               dir={node.attrs?.dir ?? undefined}
-              style={{ textAlign: resolveTextAlign(node.attrs?.textAlign) }}
             >
-              {node.content?.map((c, i) => renderNode(c, i)) || <br />}
+              {node.content?.map((c, i) => renderNode(c, i, depth + 1)) || <br />}
             </p>
           );
         }
@@ -165,11 +218,10 @@ export default function ArticleContent({
           return (
             <Tag
               key={key}
-              className={headingClasses[Tag as keyof typeof headingClasses] || ""}
+              className={`${headingClasses[Tag as keyof typeof headingClasses] || ""} ${resolveTextAlignClass(node.attrs?.textAlign)}`}
               dir={node.attrs?.dir ?? undefined}
-              style={{ textAlign: resolveTextAlign(node.attrs?.textAlign) }}
             >
-              {node.content?.map((c, i) => renderNode(c, i))}
+              {node.content?.map((c, i) => renderNode(c, i, depth + 1))}
             </Tag>
           );
         }
@@ -183,7 +235,7 @@ export default function ArticleContent({
         case "bulletList":
           return (
             <ul key={key} className="list-disc ms-6 mb-4 space-y-1 text-gray-800">
-              {node.content?.map((c, i) => renderNode(c, i))}
+              {node.content?.map((c, i) => renderNode(c, i, depth + 1))}
             </ul>
           );
 
@@ -194,14 +246,14 @@ export default function ArticleContent({
               className="list-decimal ms-6 mb-4 space-y-1 text-gray-800"
               start={node.attrs?.start || 1}
             >
-              {node.content?.map((c, i) => renderNode(c, i))}
+              {node.content?.map((c, i) => renderNode(c, i, depth + 1))}
             </ol>
           );
 
         case "listItem":
           return (
             <li key={key} className="mb-1">
-              {node.content?.map((c, i) => renderNode(c, i))}
+              {node.content?.map((c, i) => renderNode(c, i, depth + 1))}
             </li>
           );
 
@@ -211,7 +263,7 @@ export default function ArticleContent({
               key={key}
               className="border-s-4 border-side-2 ps-4 py-2 mb-4 italic text-gray-700 bg-gray-50"
             >
-              {node.content?.map((c, i) => renderNode(c, i))}
+              {node.content?.map((c, i) => renderNode(c, i, depth + 1))}
             </blockquote>
           );
 
@@ -234,9 +286,11 @@ export default function ArticleContent({
           return (
             <img
               key={key}
-              src={node.attrs?.src}
+              src={safeImageSrc(node.attrs?.src)}
               alt={node.attrs?.alt || ""}
               title={node.attrs?.title}
+              width={node.attrs?.width ?? 1600}
+              height={node.attrs?.height ?? 900}
               className="max-w-full h-auto rounded-lg my-6"
               loading="lazy"
               decoding="async"
@@ -258,7 +312,7 @@ export default function ArticleContent({
 
     return (
       <div className="prose max-w-none" dir={direction}>
-        {contentJson}
+        {typeof source === "string" ? source : ""}
       </div>
     );
   }

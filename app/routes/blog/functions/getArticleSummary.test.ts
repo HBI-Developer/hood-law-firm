@@ -32,6 +32,44 @@ describe("getArticleSummary", () => {
     expect(getArticleSummary(doc)).toBe("one two three");
   });
 
+  it("trims paragraph text before joining", () => {
+    expect(getArticleSummary(asJson([paragraph("  padded  ")]))).toBe("padded");
+  });
+
+  it("does not read text from non-text paragraph children", () => {
+    const doc = asJson([
+      {
+        type: "paragraph",
+        content: [
+          { type: "hardBreak", text: "LEAK" },
+          { type: "text", text: "visible" },
+        ],
+      },
+    ]);
+
+    expect(getArticleSummary(doc)).toBe("visible");
+  });
+
+  it("does not read text from non-text children in the fallback", () => {
+    const doc = asJson([
+      {
+        type: "bulletList",
+        content: [
+          { type: "hardBreak", text: "LEAK" },
+          { type: "text", text: "visible" },
+        ],
+      },
+    ]);
+
+    expect(getArticleSummary(doc)).toBe(" visible");
+  });
+
+  it("treats a missing node content as empty in the fallback", () => {
+    const doc = asJson([{ type: "paragraph" }]);
+
+    expect(getArticleSummary(doc)).toBe("");
+  });
+
   it("skips blank paragraphs and non-text nodes", () => {
     const doc = asJson([
       { type: "paragraph", content: [{ type: "text", text: "   " }] },
@@ -68,5 +106,34 @@ describe("getArticleSummary", () => {
     expect(getArticleSummary(asJsonWithType("unknown", [paragraph("hidden text")]))).toBe("");
     expect(getArticleSummary(JSON.stringify({ type: "doc" }))).toBe("");
     expect(getArticleSummary(JSON.stringify({ type: "doc", content: {} }))).toBe("");
+  });
+
+  it("returns an empty summary when a hostile document throws during traversal", () => {
+    const hostile = {
+      get type() {
+        throw new Error("boom");
+      },
+      content: [],
+    };
+
+    expect(getArticleSummary(hostile as never)).toBe("");
+  });
+
+  it("rejects already-parsed documents that are not doc-shaped", () => {
+    expect(
+      getArticleSummary({ type: "unknown", content: [paragraph("hidden text")] } as never),
+    ).toBe("");
+    expect(getArticleSummary({ type: "doc", content: "hidden text" } as never)).toBe("");
+    expect(getArticleSummary({ type: "doc", content: null } as never)).toBe("");
+  });
+
+  it("accepts an already-parsed document or null", () => {
+    const doc = {
+      type: "doc" as const,
+      content: [{ type: "paragraph", content: [{ type: "text", text: "parsed text" }] }],
+    };
+
+    expect(getArticleSummary(doc)).toBe("parsed text");
+    expect(getArticleSummary(null)).toBe("");
   });
 });
