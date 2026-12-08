@@ -40,3 +40,37 @@
 !/reports/e2e/
 /reports/e2e/*
 !/reports/e2e/README.md
+
+# Generated supply-chain / scan artifacts
+/sbom*.json
+*.sarif
+/codeql-db*/
+/jscpd-report.*
+/report/
+
+# Generated deploy output (tracked v1 handler stays tracked)
+/.netlify/
+
+# Test/CI caches
+/blob-report/
+/playwright/.cache/
+/.cache/
+/.turbo/
+
+# Local secrets and key material
+*.pem
+*.key
+*.p12
+*.pfx
+*.jks
+*.keystore
+*.kdbx
+id_rsa*
+id_ed25519*
+/.auth/
+
+# Local databases / dumps (bundled app DB stays tracked)
+*.sqlite
+*.sqlite3
+*.dump
+*.bak
