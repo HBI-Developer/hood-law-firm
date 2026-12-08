@@ -23,21 +23,22 @@ export default function StatCard({
     { ref, inView } = useInView({ triggerOnce: true, threshold: 0.5 });
 
   useEffect(() => {
-    if (inView) {
-      let startTime: number | null = null;
-      const animate = (currentTime: number) => {
-        if (!startTime) startTime = currentTime;
-        const progress = Math.min((currentTime - startTime) / duration, 1),
-          nextCount = Math.floor(progress * stat);
+    if (!inView) return;
 
-        setCount(nextCount);
+    let frame = 0,
+      startTime: number | null = null;
+    const animate = (currentTime: number) => {
+      if (!startTime) startTime = currentTime;
+      const progress = Math.min((currentTime - startTime) / duration, 1),
+        nextCount = Math.floor(progress * stat);
 
-        if (progress < 1) {
-          requestAnimationFrame(animate);
-        }
-      };
-      requestAnimationFrame(animate);
-    }
+      setCount(nextCount);
+
+      if (progress < 1) frame = requestAnimationFrame(animate);
+    };
+
+    frame = requestAnimationFrame(animate);
+    return () => cancelAnimationFrame(frame);
   }, [inView, stat, duration]);
 
   return (

@@ -8,11 +8,12 @@ export default function ReadingProgressBar({
   const [scroll, setScroll] = useState(0);
 
   useEffect(() => {
-    let ticking = false;
+    let ticking = false,
+      frame = 0;
 
     const handleScroll = () => {
       if (!ticking) {
-        window.requestAnimationFrame(() => {
+        frame = window.requestAnimationFrame(() => {
           if (!articleRef.current) {
             ticking = false;
             return;
@@ -47,6 +48,7 @@ export default function ReadingProgressBar({
     return () => {
       window.removeEventListener("scroll", handleScroll);
       window.removeEventListener("resize", handleScroll);
+      window.cancelAnimationFrame(frame);
     };
   }, [articleRef]);
 
