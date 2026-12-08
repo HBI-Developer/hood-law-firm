@@ -2,21 +2,41 @@ import type { ActionFunctionArgs } from "react-router";
 import { data } from "react-router";
 import { CHECK_CONTACT_FIELDS_SCHEMA } from "~/constants";
 import { hooddb } from "~/constants.server";
+import { getClientIp, submissionRateLimiter } from "~/services/rateLimit.server";
 import {
+  emailFailureResponse,
   identityFromFormData,
-  sendEmail,
+  isPayloadTooLarge,
+  payloadTooLargeResponse,
+  rateLimitedResponse,
+  recaptchaFailureResponse,
+  sendEmailDetailed,
   validationFailure,
-  verifyRecaptcha,
+  verifyRecaptchaDetailed,
 } from "~/services/submission.server";
+import escapeHtml from "~/utils/escapeHtml";
 import { resolveDirection } from "~/utils/getDirection";
 import { recaptchaField } from "~/utils/validation";
+import { strictPhoneField } from "~/utils/validation.server";
 
 const DEFAULT_SERVICE = {
   rtl: "قانون الخدمات العامة",
   ltr: "General Legal Services",
 };
 
+const CONTACT_RATE_LIMIT = 10,
+  RATE_LIMIT_WINDOW_MS = 60_000;
+
 export async function action({ request }: ActionFunctionArgs) {
+  if (isPayloadTooLarge(request)) return payloadTooLargeResponse();
+
+  const rateLimit = submissionRateLimiter.consume(
+    `contact:${getClientIp(request)}`,
+    CONTACT_RATE_LIMIT,
+    RATE_LIMIT_WINDOW_MS,
+  );
+  if (!rateLimit.allowed) return rateLimitedResponse(rateLimit.retryAfterSeconds);
+
   const formData = await request.formData(),
     payload = {
       ...identityFromFormData(formData),
@@ -24,17 +44,18 @@ export async function action({ request }: ActionFunctionArgs) {
       message: formData.get("message"),
       recaptchaToken: formData.get("recaptchaToken"),
     },
-    result = CHECK_CONTACT_FIELDS_SCHEMA.extend({ recaptchaToken: recaptchaField }).safeParse(
-      payload,
-    );
+    result = CHECK_CONTACT_FIELDS_SCHEMA.extend({
+      phone: strictPhoneField,
+      recaptchaToken: recaptchaField,
+    }).safeParse(payload);
 
   if (!result.success) return validationFailure(result.error);
 
   const { firstName, lastName, email, phone, subject: s, message, recaptchaToken } = result.data,
-    isHuman = await verifyRecaptcha(recaptchaToken);
+    verification = await verifyRecaptchaDetailed(recaptchaToken, "contact_form");
 
-  if (!isHuman) {
-    return data({ status: "bot_detected", message: "Security check failed" }, { status: 403 });
+  if (!verification.ok) {
+    return recaptchaFailureResponse(verification.reason);
   }
 
   const msgDir = resolveDirection(message),
@@ -61,13 +82,13 @@ export async function action({ request }: ActionFunctionArgs) {
           <h2 style="color: #d4af37; margin: 0;">${isRTL ? "تفاصيل الاستشارة الواردة" : "New Consultation Details"}</h2>
         </div>
         <div style="padding: 30px; background: #ffffff;">
-          <p><strong>${isRTL ? "اسم العميل" : "Client Name"}:</strong> ${firstName} ${lastName}</p>
-          <p><strong>${isRTL ? "البريد الإلكتروني" : "Email"}:</strong> ${email}</p>
-          <p><strong>${isRTL ? "رقم الهاتف" : "Phone"}:</strong> <span dir="ltr">${phone}</span></p>
+          <p><strong>${isRTL ? "اسم العميل" : "Client Name"}:</strong> ${escapeHtml(firstName)} ${escapeHtml(lastName)}</p>
+          <p><strong>${isRTL ? "البريد الإلكتروني" : "Email"}:</strong> ${escapeHtml(email)}</p>
+          <p><strong>${isRTL ? "رقم الهاتف" : "Phone"}:</strong> <span dir="ltr">${escapeHtml(phone)}</span></p>
           <hr style="border: 0; border-top: 1px solid #eee; margin: 20px 0;">
-          <p style="color: #d4af37; font-weight: bold; font-size: 1.1em;">${isRTL ? "الموضوع" : "Subject"}: ${subject}</p>
+          <p style="color: #d4af37; font-weight: bold; font-size: 1.1em;">${isRTL ? "الموضوع" : "Subject"}: ${escapeHtml(subject)}</p>
           <div style="background: #f9f9f9; padding: 20px; border-radius: 10px; border-${textAlign}: 5px solid #d4af37; white-space: pre-wrap; font-size: 15px;">
-            ${message}
+            ${escapeHtml(message)}
           </div>
         </div>
         <div style="background: #f4f4f4; padding: 15px; text-align: center; font-size: 11px; color: #888; border-top: 1px solid #eee;">
@@ -77,7 +98,7 @@ export async function action({ request }: ActionFunctionArgs) {
     `,
   };
 
-  return (await sendEmail(emailMessage))
-    ? data({ status: "success" })
-    : data({ status: "server_error" }, { status: 500 });
+  const emailResult = await sendEmailDetailed(emailMessage);
+
+  return emailResult.ok ? data({ status: "success" }) : emailFailureResponse(emailResult.reason);
 }

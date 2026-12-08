@@ -2,15 +2,36 @@ import type { ActionFunctionArgs } from "react-router";
 import { data } from "react-router";
 import z from "zod";
 import { CHECK_JOB_APPLICATION_SCHEMA } from "~/constants";
+import { getClientIp, submissionRateLimiter } from "~/services/rateLimit.server";
 import {
+  emailFailureResponse,
   identityFromFormData,
-  sendEmail,
+  isPayloadTooLarge,
+  payloadTooLargeResponse,
+  rateLimitedResponse,
+  recaptchaFailureResponse,
+  sendEmailDetailed,
   validationFailure,
-  verifyRecaptcha,
+  verifyRecaptchaDetailed,
 } from "~/services/submission.server";
+import escapeHtml from "~/utils/escapeHtml";
 import { recaptchaField } from "~/utils/validation";
+import { strictPhoneField } from "~/utils/validation.server";
+import validateFile from "../functions/validateFile";
+
+const CAREERS_RATE_LIMIT = 10,
+  RATE_LIMIT_WINDOW_MS = 60_000;
 
 export async function action({ request }: ActionFunctionArgs) {
+  if (isPayloadTooLarge(request)) return payloadTooLargeResponse();
+
+  const rateLimit = submissionRateLimiter.consume(
+    `careers:${getClientIp(request)}`,
+    CAREERS_RATE_LIMIT,
+    RATE_LIMIT_WINDOW_MS,
+  );
+  if (!rateLimit.allowed) return rateLimitedResponse(rateLimit.retryAfterSeconds);
+
   const formData = await request.formData(),
     payload = {
       ...identityFromFormData(formData),
@@ -20,18 +41,37 @@ export async function action({ request }: ActionFunctionArgs) {
       recaptchaToken: formData.get("recaptchaToken"),
     },
     result = CHECK_JOB_APPLICATION_SCHEMA.extend({
-      job: z.string().min(1, { message: "job_required" }),
+      phone: strictPhoneField,
+      job: z
+        .string({ message: "job_required" })
+        .transform((value) => value.trim())
+        .pipe(
+          z.string().min(1, { message: "job_required" }).max(200, { message: "invalid_value" }),
+        ),
       recaptchaToken: recaptchaField,
     }).safeParse(payload);
 
   if (!result.success) return validationFailure(result.error);
 
   const { firstName, lastName, email, phone, job, resume, coverLetter, recaptchaToken } =
-      result.data,
-    isHuman = await verifyRecaptcha(recaptchaToken);
+    result.data;
 
-  if (!isHuman) {
-    return data({ status: "bot_detected", message: "Security check failed" }, { status: 403 });
+  // The MIME type is client-supplied; verify the PDF signature server-side
+  // before the bytes are forwarded as an email attachment.
+  if (resume instanceof File) {
+    const fileError = await validateFile(resume);
+    if (fileError) {
+      return data(
+        { errors: { resume: [fileError] }, status: "validation_failed" },
+        { status: 400 },
+      );
+    }
+  }
+
+  const verification = await verifyRecaptchaDetailed(recaptchaToken, "job_application");
+
+  if (!verification.ok) {
+    return recaptchaFailureResponse(verification.reason);
   }
 
   const formattedCoverLetter = coverLetter
@@ -39,7 +79,7 @@ export async function action({ request }: ActionFunctionArgs) {
         .split("\n")
         .map(
           (para) =>
-            `<p style="text-align: justify; text-align-last: center; margin-bottom: 15px;">${para}</p>`,
+            `<p style="text-align: justify; text-align-last: center; margin-bottom: 15px;">${escapeHtml(para)}</p>`,
         )
         .join("")
     : "<p>لم يتم تقديم خطاب توصية.</p>";
@@ -73,10 +113,10 @@ export async function action({ request }: ActionFunctionArgs) {
         
         <div style="background-color: #f8fafc; padding: 15px; border-radius: 5px; margin: 20px 0;">
           <h3 style="margin-top: 0; color: #1a237e;">بيانات المتقدم:</h3>
-          <p><strong>الاسم:</strong> ${firstName} ${lastName}</p>
-          <p><strong>البريد الإلكتروني:</strong> ${email}</p>
-          <p><strong>رقم الهاتف:</strong> <span dir="ltr">${phone}</span></p>
-          <p><strong>الوظيفة المستهدفة:</strong> ${job}</p>
+          <p><strong>الاسم:</strong> ${escapeHtml(firstName)} ${escapeHtml(lastName)}</p>
+          <p><strong>البريد الإلكتروني:</strong> ${escapeHtml(email)}</p>
+          <p><strong>رقم الهاتف:</strong> <span dir="ltr">${escapeHtml(phone)}</span></p>
+          <p><strong>الوظيفة المستهدفة:</strong> ${escapeHtml(job)}</p>
         </div>
 
         <div style="margin: 20px 0;">
@@ -95,7 +135,7 @@ export async function action({ request }: ActionFunctionArgs) {
     `,
   };
 
-  return (await sendEmail(emailMessage))
-    ? data({ status: "success" })
-    : data({ status: "server_error" }, { status: 500 });
+  const emailResult = await sendEmailDetailed(emailMessage);
+
+  return emailResult.ok ? data({ status: "success" }) : emailFailureResponse(emailResult.reason);
 }
