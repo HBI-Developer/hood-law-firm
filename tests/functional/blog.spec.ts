@@ -1,4 +1,5 @@
 import { expect, gotoLocalized, test } from "../fixtures";
+import { firstArticleSlug } from "../helpers/data";
 
 test.describe("Blog and article flows", () => {
   test("blog index lists all articles", async ({ page }) => {
@@ -25,7 +26,7 @@ test.describe("Blog and article flows", () => {
   });
 
   test("article shows reading time, views and a progress indicator", async ({ page }) => {
-    await gotoLocalized(page, "/article/guide-to-actors-rights-and-obligations");
+    await gotoLocalized(page, `/article/${firstArticleSlug("en")}`);
     await expect(page.locator("h1").first()).toBeVisible();
     const text = await page.locator("body").innerText();
     expect(text).toMatch(
@@ -35,7 +36,7 @@ test.describe("Blog and article flows", () => {
   });
 
   test("viewing an article stores a deduplication cookie", async ({ page }) => {
-    const slug = "guide-to-actors-rights-and-obligations";
+    const slug = firstArticleSlug("en");
     await page.goto(`/en/article/${slug}`);
     const cookies = await page.context().cookies();
     const viewed = cookies.find((cookie) => cookie.name === "viewed_articles");
@@ -47,7 +48,7 @@ test.describe("Blog and article flows", () => {
   });
 
   test("article prev/next navigation works", async ({ page }) => {
-    await gotoLocalized(page, "/article/guide-to-actors-rights-and-obligations", "ar");
+    await gotoLocalized(page, `/article/${firstArticleSlug("ar")}`, "ar");
     const prev = page.locator('a[href^="/ar/article/"]').first();
     if (await prev.count()) {
       await prev.click();

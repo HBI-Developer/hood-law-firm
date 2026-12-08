@@ -115,8 +115,18 @@ export async function mockExternalServices(
 }
 
 export interface SubmissionResponse {
-  status: "success" | "server_error" | "bot_detected" | "validation_failed";
+  status:
+    | "success"
+    | "server_error"
+    | "bot_detected"
+    | "verification_unavailable"
+    | "email_error"
+    | "rate_limited"
+    | "payload_too_large"
+    | "validation_failed";
   errors?: Record<string, string[]>;
+  code?: string;
+  retryAfterSeconds?: number;
   message?: string;
 }
 

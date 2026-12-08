@@ -1,6 +1,7 @@
 import { appendFileSync, mkdirSync } from "node:fs";
 import path from "node:path";
 import { expect, test } from "@playwright/test";
+import { firstArticleSlug } from "../helpers/data";
 import { recordFinding } from "../helpers/findings";
 import { applyCpuThrottling, applyNetworkProfile, type NetworkProfile } from "../helpers/throttle";
 import { collectWebVitals, installWebVitals, metricMap } from "../helpers/web-vitals";
@@ -8,12 +9,7 @@ import { collectWebVitals, installWebVitals, metricMap } from "../helpers/web-vi
 const OUTPUT = path.join(process.cwd(), "reports", "e2e", "web-vitals.ndjson");
 mkdirSync(path.dirname(OUTPUT), { recursive: true });
 
-const PAGES = [
-  "/en",
-  "/en/blog",
-  "/en/article/guide-to-actors-rights-and-obligations",
-  "/en/contact",
-];
+const PAGES = ["/en", "/en/blog", `/en/article/${firstArticleSlug("en")}`, "/en/contact"];
 const PROFILES: NetworkProfile[] = ["wifi", "fast-3g", "slow-3g"];
 const CPU_RATES = [1, 4] as const;
 
@@ -29,8 +25,15 @@ for (const profile of PROFILES) {
         await page.goto(route, { waitUntil: "load" });
         const loadMs = Date.now() - started;
 
-        // Generate a real interaction so web-vitals can emit INP.
-        const disclaimerClose = page.locator('[class*="bottom-6"] button').first();
+        // Generate a real interaction so web-vitals can emit INP. Target the
+        // disclaimer close specifically: a bare `[class*="bottom-6"] button`
+        // also matches the WhatsApp trigger (its wrapper is bottom-6 too),
+        // which would open the modal and pollute CLS with its zoom animation.
+        const disclaimerClose = page
+          .locator('[class*="bottom-6"]')
+          .filter({ hasText: /important disclaimer|تنويه مهم/i })
+          .locator("button")
+          .first();
         if (await disclaimerClose.isVisible().catch(() => false)) {
           await disclaimerClose.click();
         }

@@ -1,12 +1,13 @@
 import { mkdirSync, writeFileSync } from "node:fs";
 import path from "node:path";
 import { expect, gotoLocalized, test } from "../fixtures";
+import { firstArticleSlug } from "../helpers/data";
 import { inspectVisualState } from "../helpers/visual";
 
 const PAGES = [
   ["/", "home"],
   ["/blog", "blog"],
-  ["/article/guide-to-actors-rights-and-obligations", "article"],
+  [`/article/${firstArticleSlug("en")}`, "article"],
   ["/contact", "contact"],
   ["/careers", "careers"],
 ] as const;
@@ -27,6 +28,7 @@ for (const locale of ["en", "ar"] as const) {
       writeFileSync(path.join(ROOT, "visual", `${id}.json`), JSON.stringify(diagnostics, null, 2));
 
       expect(diagnostics.brokenImages, `broken images on ${id}`).toEqual([]);
+      expect(diagnostics.unsizedImages, `images without reserved space on ${id}`).toEqual([]);
       expect(diagnostics.viewport.width).toBe(page.viewportSize()?.width);
       expect(diagnostics.htmlOverflowY, `viewport scroll locked on ${id}`).toBe("visible");
       expect(diagnostics.canScroll, `viewport cannot scroll on ${id}`).toBe(true);

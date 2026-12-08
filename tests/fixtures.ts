@@ -1,5 +1,6 @@
 import type { Page } from "@playwright/test";
 import { test as base, expect } from "@playwright/test";
+import { firstArticleSlug } from "./helpers/data";
 import { mockExternalServices } from "./helpers/mocks";
 
 /** Every spec gets deterministic third-party responses unless it opts out. */
@@ -21,7 +22,7 @@ export const ROUTES = [
   "/services",
   "/service/corporate",
   "/blog",
-  "/article/guide-to-actors-rights-and-obligations",
+  `/article/${firstArticleSlug("en")}`,
   "/careers",
   "/contact",
   "/legal/privacy-policy",
@@ -42,6 +43,10 @@ export async function gotoLocalized(
 
 /** The global loading overlay is removed only after images settle. */
 export async function waitForAppReady(page: Page, timeout = 20_000) {
+  // The critical-CSS paint gate (html.js-css-pending) also makes the overlay
+  // "hidden" for visibility checks, so wait for the gate to lift first; only
+  // then does the overlay check mean it was actually unmounted.
+  await expect(page.locator("html")).not.toHaveClass(/js-css-pending/, { timeout });
   await expect(page.locator('[class*="z-200"]')).toBeHidden({ timeout });
 }
 

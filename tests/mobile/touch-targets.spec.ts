@@ -22,7 +22,13 @@ test.describe("Mobile touch targets", () => {
         );
         const tooSmall = controls
           .filter((element) => {
-            const rect = element.getBoundingClientRect();
+            // The phone field's tap target is its bordered wrapper; the inner
+            // libphonenumber <input> is only the text box (~29px tall).
+            const target =
+              element instanceof HTMLInputElement
+                ? (element.closest(".phone-input-container") ?? element)
+                : element;
+            const rect = target.getBoundingClientRect();
             const style = getComputedStyle(element);
             return (
               rect.width > 0 &&
@@ -53,6 +59,10 @@ test.describe("Mobile touch targets", () => {
       audit.overlayStuck = overlayStuck;
       recordFinding(`touch-targets-${testInfo.project.name}-${route.replace(/\W/g, "-")}`, audit);
       expect(audit.zoomDisabled, "viewport zoom is disabled").not.toBe(true);
+      expect(
+        audit.tooSmall.map((t) => `${t.tag} "${t.text}" ${t.width}x${t.height}`),
+        `touch targets below ${MIN_TARGET}px on ${route}`,
+      ).toEqual([]);
     });
   }
 });

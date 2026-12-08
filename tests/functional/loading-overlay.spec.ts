@@ -5,7 +5,8 @@ test.describe.configure({ mode: "serial" });
 test.setTimeout(60_000);
 
 const OVERLAY_TIMEOUT = 20_000;
-const visibleOverlay = (page: import("@playwright/test").Page) => page.locator('[class*="z-200"]');
+const visibleOverlay = (page: import("@playwright/test").Page) =>
+  page.locator("[data-loading-overlay]");
 
 test("overlay clears when a third-party image stalls", async ({ page }) => {
   await page.route(/https?:\/\/(images|plus)\.unsplash\.com\//, async () => {
@@ -38,24 +39,22 @@ type OverlaySample = { url: string; opacity: string | null };
 
 async function recordOverlay(page: import("@playwright/test").Page) {
   await page.evaluate(() => {
-    const w = window as Window & { overlaySamples?: OverlaySample[] };
+    const w = window as Window & { overlaySamples?: OverlaySample[]; overlayTimer?: number };
 
     w.overlaySamples = [];
+    // Poll the *computed* opacity: the overlay fades via Tailwind classes
+    // (opacity-0/opacity-100 + transition), so inline-style sampling sees
+    // nothing and mutation sampling misses the animated intermediate values.
     const sample = () => {
       const element = document.querySelector("[data-loading-overlay]") as HTMLElement | null;
       w.overlaySamples?.push({
         url: location.pathname,
-        opacity: element ? element.style.opacity : null,
+        opacity: element ? getComputedStyle(element).opacity : null,
       });
     };
 
-    new MutationObserver(sample).observe(document.documentElement, {
-      subtree: true,
-      childList: true,
-      attributes: true,
-      attributeFilter: ["style"],
-    });
     sample();
+    w.overlayTimer = window.setInterval(sample, 25);
   });
 }
 
@@ -67,12 +66,14 @@ async function assertNoFlicker(page: import("@playwright/test").Page, originUrl:
     hiddenAfterVisible = false;
 
   for (const sample of samples) {
-    if (sample.url !== originUrl) continue;
-    if (sample.opacity === "1") {
+    if (sample.url !== originUrl || sample.opacity === null) continue;
+
+    const opacity = Number.parseFloat(sample.opacity);
+    if (opacity > 0.5) {
       if (hiddenAfterVisible) throw new Error(`overlay reappeared on ${originUrl}`);
       wasVisible = true;
     }
-    if (sample.opacity === "0" && wasVisible) hiddenAfterVisible = true;
+    if (opacity < 0.05 && wasVisible) hiddenAfterVisible = true;
   }
 }
 

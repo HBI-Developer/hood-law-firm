@@ -8,6 +8,7 @@ export interface VisualDiagnostics {
   htmlOverflowY: string;
   canScroll: boolean;
   brokenImages: string[];
+  unsizedImages: string[];
   offscreenElements: string[];
 }
 
@@ -19,6 +20,18 @@ export async function inspectVisualState(page: Page): Promise<VisualDiagnostics>
     const overflow = Math.max(0, doc.scrollWidth - viewport.width);
     const brokenImages = Array.from(document.images)
       .filter((image) => image.complete && image.naturalWidth === 0)
+      .map((image) => image.currentSrc || image.src);
+
+    // Space must be reserved before load: intrinsic dimensions or an
+    // aspect-ratio ancestor (e.g. the blog card's aspect-video wrapper).
+    const unsizedImages = Array.from(document.images)
+      .filter((image) => {
+        const hasIntrinsics = image.hasAttribute("width") && image.hasAttribute("height");
+        const inAspectBox = Boolean(image.closest('[class*="aspect-"]'));
+        // react-phone-number-input's flag icon reserves space via its own CSS.
+        const isPhoneFlag = Boolean(image.closest('[class*="CountryIcon"]'));
+        return !hasIntrinsics && !inAspectBox && !isPhoneFlag;
+      })
       .map((image) => image.currentSrc || image.src);
 
     const offscreenElements = Array.from(document.querySelectorAll("main *"))
@@ -49,6 +62,7 @@ export async function inspectVisualState(page: Page): Promise<VisualDiagnostics>
       htmlOverflowY: getComputedStyle(doc).overflowY,
       canScroll,
       brokenImages,
+      unsizedImages,
       offscreenElements,
     };
   });
