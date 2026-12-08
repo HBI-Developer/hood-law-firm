@@ -69,6 +69,29 @@ export default defineConfig({
       testMatch: "tests/accessibility/**/*.spec.ts",
       use: { ...devices["iPhone 13"], defaultBrowserType: "chromium" },
     },
+    {
+      name: "edge",
+      testMatch: "tests/edge/**/*.spec.ts",
+      use: { ...devices["Desktop Chrome"], viewport: { width: 1280, height: 720 } },
+    },
+    {
+      name: "visual-regression-desktop",
+      testMatch: "tests/visual-regression/**/*.spec.ts",
+      use: {
+        ...devices["Desktop Chrome"],
+        viewport: { width: 1280, height: 720 },
+        reducedMotion: "reduce",
+      },
+    },
+    {
+      name: "visual-regression-mobile",
+      testMatch: "tests/visual-regression/**/*.spec.ts",
+      use: {
+        ...devices["iPhone 13"],
+        defaultBrowserType: "chromium",
+        reducedMotion: "reduce",
+      },
+    },
     ...screenSizes.map(({ width, height }) => ({
       name: `visual-${width}x${height}`,
       testMatch: "tests/visual/**/*.spec.ts",
