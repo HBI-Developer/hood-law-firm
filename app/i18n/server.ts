@@ -9,16 +9,25 @@ import enTranslation from "./en.json";
 
 const supportedLanguages = Object.keys(SUPPORTED_LANGUAGES);
 
-/** Single locale resolver for URL, query string, cookie and Accept-Language. */
+/**
+ * Single locale resolver: first supported value among the URL path, the
+ * `lng` query parameter and the cookie, then Accept-Language. An unsupported
+ * path segment no longer blocks a valid cookie/query value.
+ */
 export async function getLang(request: Request, url?: URL): Promise<Locale> {
   const currentUrl = url ?? new URL(request.url),
-    fromUrl = currentUrl.pathname.split("/")[1] || currentUrl.searchParams.get("lng"),
-    fromCookie = await localeCookie.parse(request.headers.get("Cookie")),
-    candidate = fromUrl || fromCookie;
+    candidates = [
+      currentUrl.pathname.split("/")[1],
+      currentUrl.searchParams.get("lng"),
+      (await localeCookie.parse(request.headers.get("Cookie"))) as string | null,
+    ];
 
-  if (candidate && supportedLanguages.includes(candidate)) return candidate as Locale;
+  for (const candidate of candidates) {
+    if (candidate && supportedLanguages.includes(candidate)) return candidate as Locale;
+  }
 
   const acceptLanguage = request.headers.get("Accept-Language");
+  // Stryker disable next-line ConditionalExpression: with no header, Negotiator yields [] and matchLocale returns the same default
   if (acceptLanguage) {
     const requested = new Negotiator({
       headers: { "accept-language": acceptLanguage },
@@ -29,24 +38,28 @@ export async function getLang(request: Request, url?: URL): Promise<Locale> {
   return DEFAULT_LANGUAGE;
 }
 
-const instances = new Map<Locale, TFunction>();
+const instances = new Map<Locale, Promise<TFunction>>();
 
-/** Cached translator per locale — one instance per language, not per request. */
+/** Cached translator per locale — cache the promise so concurrent first
+ * requests for one locale share a single initialization. */
 export async function getFixedT(request: Request, url?: URL): Promise<TFunction> {
-  const locale = await getLang(request, url),
-    cached = instances.get(locale);
-  if (cached) return cached;
+  const locale = await getLang(request, url);
+  let instance = instances.get(locale);
 
-  const instance = i18next.createInstance();
-  await instance.init({
-    lng: locale,
-    fallbackLng: DEFAULT_LANGUAGE,
-    returnEmptyString: true,
-    resources: {
-      en: { translation: enTranslation },
-      ar: { translation: arTranslation },
-    },
-  });
-  instances.set(locale, instance.t);
-  return instance.t;
+  if (!instance) {
+    instance = i18next.createInstance().init({
+      lng: locale,
+      fallbackLng: DEFAULT_LANGUAGE,
+      returnEmptyString: true,
+      resources: {
+        en: { translation: enTranslation },
+        ar: { translation: arTranslation },
+      },
+    });
+    instances.set(locale, instance);
+    // A failed init must not poison the cache for later requests.
+    void instance.catch(() => instances.delete(locale));
+  }
+
+  return instance;
 }
