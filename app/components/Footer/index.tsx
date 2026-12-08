@@ -18,7 +18,7 @@ function SocialIcon({ Icon, href, label }: SocialIconProps) {
       aria-label={label}
       target="_blank"
       rel="noopener noreferrer"
-      className="w-10 h-10 rounded-full border border-white/20 flex items-center justify-center hover:bg-side-2 hover:text-secondary hover:border-side-2 transition-all duration-300"
+      className="w-11 h-11 rounded-full border border-white/20 flex items-center justify-center hover:bg-side-2 hover:text-secondary hover:border-side-2 transition-all duration-300"
     >
       <Iconify fontSize={20} icon={Icon} />
     </a>
@@ -42,12 +42,12 @@ export default function Footer() {
             <h3 className="text-2xl font-primary font-bold text-side-2">
               {t("footer.contact_title")}
             </h3>
-            <ul className="space-y-4 font-secondary opacity-90">
+            <ul className="space-y-4 font-secondary opacity-90 mt-3">
               <li className="flex items-start gap-3">
                 <Iconify fontSize={22} icon="lucide:mail" className="text-side-2 mt-1 shrink-0" />
                 <a
                   href="mailto:info@hoodadellaw.com"
-                  className="hover:text-side-2 transition-colors break-all"
+                  className="hover:text-side-2 transition-colors break-all inline-flex min-h-5 items-center"
                 >
                   info@hoodadellaw.com
                 </a>
@@ -55,7 +55,10 @@ export default function Footer() {
               <li className="flex items-start gap-3">
                 <Iconify icon="lucide:phone" fontSize={22} className="text-side-2 mt-1 shrink-0" />
                 <div className="flex flex-col gap-1" dir="ltr">
-                  <a className="hover:text-side-2 transition-colors" href={`tel:+${PHONE_NUMBER}`}>
+                  <a
+                    className="hover:text-side-2 transition-colors inline-flex min-h-5 items-center"
+                    href={`tel:+${PHONE_NUMBER}`}
+                  >
                     +{PHONE_NUMBER}
                   </a>
                 </div>
@@ -67,7 +70,7 @@ export default function Footer() {
                   className="text-side-2 mt-1 shrink-0"
                 />
                 <a
-                  className="hover:text-side-2 transition-colors"
+                  className="hover:text-side-2 transition-colors inline-flex min-h-5 items-center"
                   href={MAP_LINK}
                   target="_blank"
                   rel="noreferrer"
@@ -80,14 +83,14 @@ export default function Footer() {
 
           <div className="space-y-6">
             <h3 className="text-xl font-primary font-bold">{t("footer.quick_links")}</h3>
-            <ul className="flex flex-col gap-3 font-secondary opacity-80">
+            <ul className="flex flex-col gap-3 font-secondary opacity-80 mt-3">
               {NAV_LINKS.map((link, index) => (
                 // biome-ignore lint/suspicious/noArrayIndexKey: navigation links are static
                 <li key={index}>
                   <NavLink
                     end={link.path === "/"}
                     to={`/${locale}${link.path === "/" ? "" : link.path}`}
-                    className="hover:text-side-2 hover:translate-x-2 rtl:hover:-translate-x-2 transition-all inline-block"
+                    className="hover:text-side-2 hover:translate-x-2 rtl:hover:-translate-x-2 transition-all inline-flex min-h-5 min-w-11 items-center"
                   >
                     {t(link.name)}
                   </NavLink>
@@ -98,12 +101,12 @@ export default function Footer() {
 
           <div className="space-y-6">
             <h3 className="text-xl font-primary font-bold">{t("footer.legal")}</h3>
-            <ul className="flex flex-col gap-3 font-secondary opacity-80">
+            <ul className="flex flex-col gap-3 font-secondary opacity-80 mt-3">
               {LEGAL_LINKS.map((item) => (
                 <li key={item.name}>
                   <NavLink
                     to={`/${locale}${item.path}`}
-                    className="hover:text-side-2 transition-colors"
+                    className="hover:text-side-2 transition-colors inline-flex min-h-5 min-w-11 items-center"
                   >
                     {t(`${item.name}`)}
                   </NavLink>
@@ -116,7 +119,7 @@ export default function Footer() {
             <h3 className="text-xl font-primary font-bold text-center md:text-start">
               {t("footer.follow_us")}
             </h3>
-            <div className="flex gap-4 justify-center md:justify-start">
+            <div className="flex gap-4 justify-center md:justify-start mt-3">
               <SocialIcon Icon="ri:linkedin-fill" href="https://linkedin.com/" label="LinkedIn" />
               <SocialIcon Icon="ri:facebook-fill" href="https://facebook.com/" label="Facebook" />
               <SocialIcon

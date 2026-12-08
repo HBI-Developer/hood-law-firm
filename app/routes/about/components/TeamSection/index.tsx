@@ -153,9 +153,9 @@ export default function TeamSection() {
               <div className="embla__container">
                 {currentTeam.map((member: TeamMember, idx: number) => (
                   <div key={member.id} className="embla__slide px-2">
-                    <div className="flex flex-col lg:flex-row items-center gap-8 lg:gap-14 bg-white p-6 md:p-14 rounded-3xl border border-secondary/5 shadow-sm">
+                    <div className="team-card flex flex-col lg:flex-row items-center gap-8 lg:gap-14 bg-white p-6 md:p-14 rounded-3xl border border-secondary/5 shadow-sm">
                       <div
-                        className={`w-full lg:w-1/3 aspect-4/5 rounded-2xl overflow-hidden transition-all duration-1000 ${
+                        className={`team-photo w-full lg:w-1/3 aspect-4/5 rounded-2xl overflow-hidden transition-all duration-1000 ${
                           currentSlide === idx ? "opacity-100 scale-100" : "opacity-0 scale-95"
                         }`}
                       >
@@ -169,7 +169,7 @@ export default function TeamSection() {
                       </div>
 
                       <div
-                        className={`w-full lg:w-2/3 space-y-4 md:space-y-6 text-center lg:text-start transition-all duration-1000 ${
+                        className={`team-info w-full lg:w-2/3 space-y-4 md:space-y-6 text-center lg:text-start transition-all duration-1000 ${
                           currentSlide === idx
                             ? "opacity-100 translate-x-0"
                             : "opacity-0 ltr:translate-x-12 rtl:-translate-x-12"
@@ -184,7 +184,7 @@ export default function TeamSection() {
 
                         <div className="w-32 h-1 bg-side-2 rounded-full mx-auto lg:mx-0" />
 
-                        <p className="text-secondary/70 text-base md:text-lg font-secondary leading-relaxed text-justify lg:text-start">
+                        <p className="team-bio text-secondary/70 text-base md:text-lg font-secondary leading-relaxed text-justify lg:text-start">
                           {member.bio}
                         </p>
                       </div>
@@ -196,7 +196,7 @@ export default function TeamSection() {
 
             {loaded && currentTeam.length > 0 && (
               <div className="mt-8 md:mt-12">
-                <div className="flex md:hidden justify-center gap-2">
+                <div className="flex md:hidden flex-wrap justify-center gap-2 px-2">
                   {currentTeam.map((_: never, idx: number) => (
                     <button
                       type="button"
@@ -204,10 +204,14 @@ export default function TeamSection() {
                       key={idx}
                       aria-label={`${currentTeam[idx]?.name ?? idx + 1} — ${idx + 1}`}
                       onClick={() => emblaApi?.scrollTo(idx)}
-                      className={`h-2 rounded-full transition-all duration-300 ${
-                        currentSlide === idx ? "w-8 bg-side-2" : "w-2 bg-secondary/20"
-                      }`}
-                    />
+                      className="inline-flex min-h-11 min-w-11 items-center justify-center"
+                    >
+                      <span
+                        className={`block h-2 rounded-full transition-all duration-300 ${
+                          currentSlide === idx ? "w-8 bg-side-2" : "w-2 bg-secondary/20"
+                        }`}
+                      />
+                    </button>
                   ))}
                 </div>
 
@@ -227,7 +231,7 @@ export default function TeamSection() {
                       <img
                         src={member.image}
                         alt=""
-                        className="w-full h-full object-cover"
+                        className="w-full h-full object-cover object-top"
                         loading="lazy"
                         decoding="async"
                       />

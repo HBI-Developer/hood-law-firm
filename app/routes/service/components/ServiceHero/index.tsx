@@ -39,10 +39,7 @@ export default function ServiceHero() {
           <span className="text-side-2 font-bold">{service?.label}</span>
         </nav>
 
-        <div
-          className="flex items-center gap-4 mb-4 opacity-0 animate-fade-in-up"
-          style={{ animationDelay: "200ms" }}
-        >
+        <div className="flex items-center gap-4 mb-4 opacity-0 animate-fade-in-up [animation-delay:200ms]">
           <div className="bg-side-2/20 backdrop-blur-sm p-3 rounded-full border border-side-2/30">
             <Icon icon={service?.icon || ""} className="w-8 h-8 text-side-2" />
           </div>
@@ -51,10 +48,7 @@ export default function ServiceHero() {
           </h1>
         </div>
 
-        <p
-          className="text-white/70 font-secondary text-lg md:text-xl max-w-3xl leading-relaxed opacity-0 animate-fade-in-up"
-          style={{ animationDelay: "400ms" }}
-        >
+        <p className="text-white/70 font-secondary text-lg md:text-xl max-w-3xl leading-relaxed opacity-0 animate-fade-in-up [animation-delay:400ms]">
           {service?.overview}
         </p>
       </div>

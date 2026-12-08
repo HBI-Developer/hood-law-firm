@@ -14,7 +14,7 @@ export default function HeroSection() {
   return (
     <section
       id="hero"
-      className="relative h-[90vh] w-full overflow-hidden bg-secondary flex items-center justify-center"
+      className="hero-section relative min-h-[calc(100svh-4.5rem)] md:h-[90vh] md:min-h-0 w-full overflow-hidden bg-secondary flex items-center justify-center"
     >
       <div
         className={`absolute inset-0 transition-transform duration-1000 ${isVideoMode ? "scale-110 blur-sm" : "scale-100"}`}
@@ -31,19 +31,17 @@ export default function HeroSection() {
         <div className="absolute inset-0 bg-linear-to-b from-secondary/80 via-secondary/40 to-secondary" />
       </div>
 
-      {isVideoMode && (
-        <VideoPlayer src="/intro.mp4" onClose={() => setIsVideoMode(false)} />
-      )}
+      {isVideoMode && <VideoPlayer src="/intro.mp4" onClose={() => setIsVideoMode(false)} />}
 
-      <div className="relative z-10 container mx-auto px-6 text-center">
+      <div className="hero-content relative z-10 container mx-auto px-6 py-16 text-center md:py-0">
         <div className="max-w-4xl mx-auto flex flex-col items-center">
           <h1
             className={`
-              leading-tight transition-all duration-700 ease-in-out text-primary
+              hero-title leading-tight transition-all duration-700 ease-in-out text-primary
               ${
                 isVideoMode
                   ? "text-xl md:text-2xl opacity-80 -translate-y-32 mb-4"
-                  : "text-5xl md:text-8xl mb-6 font-bold"
+                  : "text-4xl min-[400px]:text-5xl md:text-8xl mb-6 font-bold"
               }
               ${i18n.language === "ar" ? "font-secondary" : "font-primary italic"}
             `}
@@ -54,15 +52,15 @@ export default function HeroSection() {
           <div
             className={`transition-all duration-500 ${isVideoMode ? "opacity-0 invisible scale-95" : "opacity-100 visible scale-100"}`}
           >
-            <h2 className="text-side-2 text-xl md:text-2xl font-secondary mb-6 tracking-widest uppercase">
+            <h2 className="hero-subtitle text-side-2 text-xl md:text-2xl font-secondary mb-6 tracking-widest uppercase">
               {t("hero.lawfirm")}
             </h2>
 
-            <p className="max-w-2xl mx-auto text-lg md:text-xl text-primary/80 font-secondary mb-10 leading-relaxed text-justify [text-align-last:center]">
+            <p className="hero-desc max-w-2xl mx-auto text-lg md:text-xl text-primary/80 font-secondary mb-10 leading-relaxed text-justify [text-align-last:center]">
               {t("hero.description")}
             </p>
 
-            <div className="flex flex-wrap justify-center gap-4">
+            <div className="hero-cta flex flex-wrap justify-center gap-4">
               <Button
                 onPress={() => setIsVideoMode(true)}
                 className="group flex items-center gap-3 px-8 py-4 bg-side-2 text-secondary font-bold rounded-sm hover:bg-white transition-all cursor-pointer"

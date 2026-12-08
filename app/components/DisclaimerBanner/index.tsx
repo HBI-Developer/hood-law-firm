@@ -16,7 +16,7 @@ export default function DisclaimerBanner() {
   return (
     <section
       aria-label={t("disclaimer.title")}
-      className="fixed bottom-6 left-1/2 rounded-2xl -translate-x-1/2 z-40 w-[90%] max-w-lg animate-fade-in-up backdrop-blur-xs bg-secondary/90"
+      className="fixed bottom-6 left-1/2 rounded-2xl -translate-x-1/2 z-40 w-[90%] max-w-lg animate-fade-in-up backdrop-blur-xs bg-secondary/90 max-md:z-[55]"
     >
       <div className="relative overflow-hidden rounded-2xl border border-white/20 bg-white/5 p-4 shadow-[0_8px_32px_0_rgba(31,38,135,0.37)] backdrop-blur-xl">
         <div className="flex items-start gap-4">
@@ -40,7 +40,7 @@ export default function DisclaimerBanner() {
               setIsVisible(false);
               sessionStorage.setItem("closeDisclaimer", "true");
             }}
-            className="shrink-0 text-white/50 hover:text-white transition-colors"
+            className="shrink-0 inline-flex min-h-11 min-w-11 items-center justify-center -m-2 text-white/50 hover:text-white transition-colors"
           >
             <Icon icon="mdi:close" className="h-5 w-5" />
           </button>

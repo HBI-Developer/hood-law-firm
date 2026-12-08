@@ -68,6 +68,56 @@
   font-display: swap;
 }
 
+/*
+ * Metric-matched fallbacks (fontaine-style): sizes/overrides computed from the
+ * real faces vs Liberation (the Linux generic-serif/sans metrics). They make
+ * the fallback occupy the same line boxes as Lora/Sakkal, so the swap does
+ * not reflow text. Inert on platforms without Liberation installed.
+ */
+@font-face {
+  font-family: "Lora Fallback";
+  src: local("Liberation Serif");
+  font-weight: 400;
+  font-style: normal;
+  size-adjust: 108.94%;
+  ascent-override: 92.35%;
+  descent-override: 25.15%;
+  line-gap-override: 0%;
+}
+
+@font-face {
+  font-family: "Lora Fallback";
+  src: local("Liberation Serif");
+  font-weight: 700;
+  font-style: normal;
+  size-adjust: 108.94%;
+  ascent-override: 92.35%;
+  descent-override: 25.15%;
+  line-gap-override: 0%;
+}
+
+@font-face {
+  font-family: "Sakkal Majalla Fallback";
+  src: local("Liberation Sans");
+  font-weight: 400;
+  font-style: normal;
+  size-adjust: 64.88%;
+  ascent-override: 105%;
+  descent-override: 49.2%;
+  line-gap-override: 53.6%;
+}
+
+@font-face {
+  font-family: "Sakkal Majalla Fallback";
+  src: local("Liberation Sans");
+  font-weight: 700;
+  font-style: normal;
+  size-adjust: 64.88%;
+  ascent-override: 105%;
+  descent-override: 49.2%;
+  line-gap-override: 53.6%;
+}
+
 @theme {
   --color-primary: #e9dfcf;
   --color-secondary: #231f20;
@@ -77,14 +127,14 @@
   --color-side-2-ink: #7a6018;
   --color-side-3: #3b3536;
 
-  --font-primary: "Lora", serif;
-  --font-secondary: "Sakkal Majalla", sans-serif;
+  --font-primary: "Lora", "Lora Fallback", serif;
+  --font-secondary: "Sakkal Majalla", "Sakkal Majalla Fallback", sans-serif;
 
   --animate-duration: 300ms;
   --animate-delay: calc(var(--animate-duration) / 2);
 
   --animate-fade-in: fade-in var(--animate-duration) ease-out;
-  --animate-fade-out: fade-in var(--animate-duration) reverse ease-out var(--animate-delay);
+  --animate-fade-out: fade-out var(--animate-duration) ease-out forwards;
   --animate-slide-in-ltr: slide-in-ltr var(--animate-duration) ease-in-out;
   --animate-slide-in-rtl: slide-in-rtl var(--animate-duration) ease-in-out;
   --animate-slow-zoom: slow-zoom 20s ease-in-out infinite alternate;
@@ -119,6 +169,7 @@ li,
 
 html {
   scroll-behavior: smooth;
+  scrollbar-gutter: stable;
 }
 
 html.is-scroll-locked {
@@ -143,6 +194,11 @@ html.is-scroll-locked {
 
 .phone-input-container .PhoneInputCountry {
   flex: 0 0 auto;
+  min-height: 44px;
+  min-width: 44px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
 }
 
 @keyframes fade-in {
@@ -259,4 +315,119 @@ html.is-scroll-locked {
   max-width: var(--slide-width, 200px);
   margin-inline-end: 40px;
   overflow: visible;
+}
+
+/*
+ * Phone landscape only (short height). Desktop widths and portrait phones
+ * keep their existing layout; these rules never apply at >=1024px, and the
+ * drawer rules never apply at >=768px where the drawer is hidden.
+ */
+@media (orientation: landscape) and (max-height: 600px) and (max-width: 1023px) {
+  .hero-content {
+    padding-top: 2.5rem;
+    padding-bottom: 2.5rem;
+  }
+
+  .hero-title {
+    font-size: 2.25rem;
+    margin-bottom: 0.5rem;
+  }
+
+  .hero-subtitle {
+    font-size: 1rem;
+    margin-bottom: 0.5rem;
+  }
+
+  .hero-desc {
+    font-size: 1rem;
+    line-height: 1.55;
+    margin-bottom: 1rem;
+  }
+
+  .hero-cta {
+    gap: 0.75rem;
+  }
+
+  .team-card {
+    flex-direction: row;
+    align-items: center;
+    gap: 1.5rem;
+    padding: 1.25rem;
+  }
+
+  .team-photo {
+    width: 9rem;
+    flex: 0 0 9rem;
+  }
+
+  .team-info {
+    width: auto;
+    flex: 1 1 auto;
+    min-width: 0;
+    text-align: start;
+  }
+
+  .team-info > * + * {
+    margin-top: 0.5rem;
+  }
+
+  .team-info h3 {
+    font-size: 1.5rem;
+  }
+
+  .team-bio {
+    font-size: 0.9rem;
+    line-height: 1.45;
+    display: -webkit-box;
+    -webkit-line-clamp: 4;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
+  }
+}
+
+@media (orientation: landscape) and (max-height: 600px) and (max-width: 767px) {
+  .mobile-drawer-dialog {
+    padding: 1rem;
+  }
+
+  .mobile-drawer-head {
+    margin-bottom: 0.75rem;
+  }
+
+  .mobile-drawer-nav {
+    flex: 1 1 auto;
+    min-height: 0;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+  }
+
+  .mobile-drawer-list {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    column-gap: 1rem;
+    row-gap: 0.25rem;
+  }
+
+  .mobile-drawer-list.space-y-4 > li {
+    min-width: 0;
+    margin: 0;
+  }
+
+  .mobile-drawer-list a {
+    min-height: 2.5rem;
+    padding-top: 0.25rem;
+    padding-bottom: 0.25rem;
+    font-size: 1rem;
+  }
+
+  .mobile-drawer-foot button {
+    padding-top: 0.5rem;
+    padding-bottom: 0.5rem;
+  }
+
+  .mobile-drawer-foot {
+    margin-top: 0;
+    padding-top: 0.75rem;
+    flex-shrink: 0;
+  }
 }

@@ -27,17 +27,11 @@ export default function ServicesHero() {
             <span className="block w-full h-px bg-side-2/30 mt-2" />
           </span>
 
-          <h1
-            className="text-4xl md:text-7xl font-primary font-bold text-white mb-8 leading-tight opacity-0 animate-fade-in-up"
-            style={{ animationDelay: "300ms" }}
-          >
+          <h1 className="text-4xl md:text-7xl font-primary font-bold text-white mb-8 leading-tight opacity-0 animate-fade-in-up [animation-delay:300ms]">
             {t("services.hero.title") || "Comprehensive Legal Solutions"}
           </h1>
 
-          <p
-            className="text-white/70 text-base text-justify [text-align-last:center] md:text-xl font-secondary max-w-2xl mx-auto mb-12 leading-relaxed opacity-0 animate-fade-in-up"
-            style={{ animationDelay: "500ms" }}
-          >
+          <p className="text-white/70 text-base text-justify [text-align-last:center] md:text-xl font-secondary max-w-2xl mt-4! mx-auto! mb-12 leading-relaxed opacity-0 animate-fade-in-up [animation-delay:500ms]">
             {t("services.hero.description") ||
               "Tailored legal strategies designed to protect your interests and navigate complex regulatory environments."}
           </p>

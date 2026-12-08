@@ -17,6 +17,7 @@ export default function JobsList({ onApply }: JobsListProps) {
 
   return (
     <div className="relative min-h-50">
+      <h2 className="sr-only">{t("careers.openPositions") || "Open Positions"}</h2>
       {isLoading && (
         <div
           className={`absolute inset-0 z-10 bg-primary/60 backdrop-blur-[2px] flex items-start justify-center pt-20 transition-all duration-500 rounded-sm`}

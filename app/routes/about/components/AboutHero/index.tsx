@@ -70,7 +70,7 @@ export default function AboutHero() {
               isRtl ? "text-right" : "text-left"
             }`}
           >
-            <div className="inline-block px-4 py-1 border border-side-2/30 rounded-full animate-in fade-in slide-in-from-bottom-4 duration-1000 max-md:mx-auto max-md:block max-md:w-min">
+            <div className="inline-block px-4 py-1 border border-side-2/30 rounded-full animate-in fade-in slide-in-from-bottom-4 duration-1000 max-md:mx-auto max-md:block max-md:w-min text-center">
               <span className="text-side-2 font-primary select-none text-sm uppercase tracking-[0.3em]">
                 {t("about.hero.founder") || "The Founder"}
               </span>
