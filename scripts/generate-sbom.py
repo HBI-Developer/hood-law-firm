@@ -12,7 +12,10 @@ import uuid
 from pathlib import Path
 
 ROOT = Path.cwd()
-OUT = Path(sys.argv[1]) if len(sys.argv) > 1 else ROOT / "sbom.cdx.json"
+raw_out = Path(sys.argv[1]) if len(sys.argv) > 1 else Path("sbom.cdx.json")
+OUT = (raw_out if raw_out.is_absolute() else ROOT / raw_out).resolve()
+if not OUT.is_relative_to(ROOT):
+    sys.exit(f"refusing to write SBOM outside {ROOT}: {OUT}")
 
 lock_text = (ROOT / "pnpm-lock.yaml").read_text()
 

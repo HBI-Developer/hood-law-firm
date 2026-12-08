@@ -1,0 +1,35 @@
+# Snyk (https://snyk.io) policy file, patches or ignores known vulnerabilities.
+version: v1.25.1
+# ignores vulnerabilities until expiry date; change duration by modifying expiry date
+ignore:
+  9dd01bc7-6567-4b62-ba30-885ff13871bf:
+    - '*':
+        reason: >-
+          Local/CI CLI script. Output path is operator-controlled and confined
+          to project root: generate-sbom.py resolves the path and refuses any
+          target outside ROOT (verified). No network/user input reaches argv.
+        expires: 2027-06-08T00:00:00.000Z
+        created: 2026-12-08T18:33:01.544Z
+  57bf67ff-6d04-4f40-938d-6e203c96c00b:
+    - '*':
+        reason: >-
+          ServerRouter uses request.url for route matching, not redirect. App
+          redirects target locale-relative paths only; no user-controlled
+          absolute redirect target exists.
+        expires: 2027-06-08T00:00:00.000Z
+        created: 2026-12-08T18:33:10.049Z
+  python/PT:
+    - scripts/generate-sbom.py:
+        reason: >-
+          Local/CI CLI script. Output path is operator-controlled and confined
+          to project root: generate-sbom.py resolves the path and refuses any
+          target outside ROOT (verified). No network/user input reaches argv.
+        expires: 2027-06-08T00:00:00.000Z
+  javascript/OR:
+    - app/entry.server.tsx:
+        reason: >-
+          ServerRouter uses request.url for route matching, not redirect. App
+          redirects target locale-relative paths only; no user-controlled
+          absolute redirect target exists.
+        expires: 2027-06-08T00:00:00.000Z
+patch: {}
