@@ -3,6 +3,7 @@ import { useTranslation } from "react-i18next";
 import { useDispatch } from "react-redux";
 import { useLocation, useNavigate, useParams, useRouteLoaderData } from "react-router";
 import { DEFAULT_LANGUAGE, SUPPORTED_LANGUAGES } from "~/constants";
+import { changeLanguageSequenced } from "~/i18n/language";
 import { setLanguage } from "~/store/slices/language";
 import { ignorePromise } from "~/utils/promises";
 
@@ -19,7 +20,7 @@ export default function LanguageManager({ children }: { children: React.ReactNod
   useEffect(() => {
     dispatch(setLanguage(targetLang));
     if (i18n.language !== targetLang) {
-      ignorePromise(i18n.changeLanguage(targetLang), "changeLanguage");
+      ignorePromise(changeLanguageSequenced(i18n, targetLang), "changeLanguage");
     }
     localStorage.setItem("i18nextLng", targetLang);
     document.documentElement.dir = SUPPORTED_LANGUAGES[targetLang].direction;

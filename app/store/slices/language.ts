@@ -6,7 +6,9 @@ interface LanguageState {
 }
 
 const initialState: LanguageState = { locale: DEFAULT_LANGUAGE },
+  // Stryker disable next-line ObjectLiteral: createSlice throws at import when the options object is empty
   languageSlice = createSlice({
+    // Stryker disable next-line StringLiteral: createSlice requires a non-empty name
     name: "language",
     initialState,
     reducers: {
