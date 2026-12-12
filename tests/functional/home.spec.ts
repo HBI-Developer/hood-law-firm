@@ -13,9 +13,49 @@ test.describe("Home page widgets", () => {
     await gotoLocalized(page, "/");
     await dismissDisclaimer(page);
     await page.getByRole("button", { name: /watch the introductory video/i }).click();
-    await expect(page.locator("video")).toBeVisible();
-    await page.locator('[class*="z-20"] button').last().click();
-    await expect(page.locator("video")).toBeHidden();
+    // Browsers with H.264 play the direct stream (video + seek slider);
+    // codec-less ones (Playwright's Chromium) go straight to the Drive embed.
+    const media = page.locator("video").or(page.getByTitle(/introductory video/i));
+    await expect(media.first()).toBeVisible();
+
+    if (
+      await page
+        .locator("video")
+        .isVisible()
+        .catch(() => false)
+    ) {
+      await expect(page.getByRole("slider", { name: /seek/i })).toBeVisible();
+    }
+
+    await page.getByRole("button", { name: /close video/i }).click();
+    await expect(media.first()).toBeHidden();
+  });
+
+  test("introductory video falls back to the Drive embed when archive.org fails", async ({
+    page,
+  }) => {
+    // Playwright's Chromium cannot decode H.264, so stub the codec probe to
+    // enter the direct-stream path, then kill every archive.org request. The
+    // player must walk archive direct -> Drive direct -> Drive embed.
+    await page.addInitScript(() => {
+      const original = HTMLMediaElement.prototype.canPlayType;
+      HTMLMediaElement.prototype.canPlayType = function (this: HTMLMediaElement, type: string) {
+        return type.includes("mp4") ? "probably" : original.call(this, type);
+      };
+    });
+    await page.route("**/*archive.org/**", (route) => route.abort());
+
+    await gotoLocalized(page, "/");
+    await dismissDisclaimer(page);
+    await page.getByRole("button", { name: /watch the introductory video/i }).click();
+
+    const embed = page.getByTitle(/introductory video/i);
+    await expect(embed).toBeVisible({ timeout: 15_000 });
+    await expect(embed).toHaveAttribute("src", /drive\.google\.com\/file\//);
+    await expect(page.locator("video")).toHaveCount(0);
+
+    await page.getByRole("button", { name: /close video/i }).click();
+    await expect(embed).toBeHidden();
   });
 
   test("map iframe loads only after activation", async ({ page }) => {
