@@ -42,6 +42,26 @@ describe("safePlay", () => {
     await vi.waitFor(() => expect(warn.mock.calls[0]?.[0]).toBe("[video.play] rejected:"));
   });
 
+  it("does not warn when playback is aborted (pause or unmount)", async () => {
+    const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
+    const play = vi.fn(() => Promise.reject(new DOMException("aborted", "AbortError")));
+
+    safePlay({ play } as unknown as HTMLVideoElement);
+    await Promise.resolve();
+    await Promise.resolve();
+    expect(warn).not.toHaveBeenCalled();
+  });
+
+  it("does not warn when the browser cannot decode the source", async () => {
+    const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
+    const play = vi.fn(() => Promise.reject(new DOMException("unsupported", "NotSupportedError")));
+
+    safePlay({ play } as unknown as HTMLVideoElement);
+    await Promise.resolve();
+    await Promise.resolve();
+    expect(warn).not.toHaveBeenCalled();
+  });
+
   it("does not warn when playback resolves", async () => {
     const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
     const play = vi.fn(() => Promise.resolve());

@@ -11,5 +11,16 @@ export function ignorePromise(result: Promise<unknown>, context = "background ta
 /** Play a video without leaving an unhandled rejection when autoplay is blocked. */
 export function safePlay(video: HTMLVideoElement | null): void {
   if (!video) return;
-  ignorePromise(video.play(), "video.play");
+  void video.play().catch((error: unknown) => {
+    // AbortError: playback was interrupted (pause, seek to end, or the element
+    // was removed on close). NotSupportedError: this browser cannot decode the
+    // source; callers fall back to an embed elsewhere. Neither is an app bug,
+    // so neither is worth logging.
+    if (
+      error instanceof DOMException &&
+      (error.name === "AbortError" || error.name === "NotSupportedError")
+    )
+      return;
+    console.warn("[video.play] rejected:", error);
+  });
 }
