@@ -1,15 +1,26 @@
 import { Icon as Iconify } from "@iconify/react";
 import { useState } from "react";
 import { Button } from "react-aria-components";
+import { preconnect } from "react-dom";
 import { useTranslation } from "react-i18next";
 import { useNavigate, useParams } from "react-router";
+import {
+  INTRO_VIDEO_DRIVE_EMBED_URL,
+  INTRO_VIDEO_DRIVE_URL,
+  INTRO_VIDEO_POSTER,
+  INTRO_VIDEO_URL,
+} from "~/constants";
 import VideoPlayer from "../VideoPlayer";
 
 export default function HeroSection() {
   const { t, i18n } = useTranslation(),
     [isVideoMode, setIsVideoMode] = useState(false),
     navigate = useNavigate(),
-    { lang } = useParams();
+    { lang } = useParams(),
+    // Warm the Archive.org media origin on intent (hover/focus) so playback
+    // starts fast, without paying for it on every plain page view. The Drive
+    // fallback origin is preconnected only if that fallback is actually used.
+    warmVideoOrigin = () => preconnect("https://archive.org");
 
   return (
     <section
@@ -31,7 +42,15 @@ export default function HeroSection() {
         <div className="absolute inset-0 bg-linear-to-b from-secondary/80 via-secondary/40 to-secondary" />
       </div>
 
-      {isVideoMode && <VideoPlayer src="/intro.mp4" onClose={() => setIsVideoMode(false)} />}
+      {isVideoMode && (
+        <VideoPlayer
+          src={INTRO_VIDEO_URL}
+          fallbackSrc={INTRO_VIDEO_DRIVE_URL}
+          embedSrc={INTRO_VIDEO_DRIVE_EMBED_URL}
+          poster={INTRO_VIDEO_POSTER}
+          onClose={() => setIsVideoMode(false)}
+        />
+      )}
 
       <div className="hero-content relative z-10 container mx-auto px-6 py-16 text-center md:py-0">
         <div className="max-w-4xl mx-auto flex flex-col items-center">
@@ -62,6 +81,8 @@ export default function HeroSection() {
 
             <div className="hero-cta flex flex-wrap justify-center gap-4">
               <Button
+                onHoverStart={warmVideoOrigin}
+                onFocus={warmVideoOrigin}
                 onPress={() => setIsVideoMode(true)}
                 className="group flex items-center gap-3 px-8 py-4 bg-side-2 text-secondary font-bold rounded-sm hover:bg-white transition-all cursor-pointer"
               >

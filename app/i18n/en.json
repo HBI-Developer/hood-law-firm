@@ -42,9 +42,16 @@
     "consult": "Book your legal consulations"
   },
   "video": {
+    "title": "Introductory video",
     "play": "Play video",
     "pause": "Pause video",
-    "close": "Close video"
+    "replay": "Replay video",
+    "seek": "Seek",
+    "mute": "Mute video",
+    "unmute": "Unmute video",
+    "close": "Close video",
+    "loading": "Loading video…",
+    "unavailable": "The video could not be loaded. Please try again later."
   },
   "awards": {
     "title": "Awards & Recognitions"

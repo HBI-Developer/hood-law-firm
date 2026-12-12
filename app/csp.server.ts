@@ -38,7 +38,7 @@ const LIB_STYLE_HASHES = [
  * policies). Production never uses this.
  */
 const DEV_POLICY =
-  "default-src 'self'; base-uri 'none'; object-src 'none'; frame-ancestors 'none'; form-action 'self'; script-src 'self' 'unsafe-inline' 'unsafe-eval' https://www.google.com https://www.gstatic.com; style-src 'self' 'unsafe-inline'; img-src 'self' data: https://images.unsplash.com https://plus.unsplash.com https://purecatamphetamine.github.io https://api.qrserver.com; font-src 'self'; connect-src 'self' https://ipapi.co https://www.google.com; frame-src https://www.google.com https://maps.google.com; media-src 'self' https://ftp.osuosl.org";
+  "default-src 'self'; base-uri 'none'; object-src 'none'; frame-ancestors 'none'; form-action 'self'; script-src 'self' 'unsafe-inline' 'unsafe-eval' https://www.google.com https://www.gstatic.com; style-src 'self' 'unsafe-inline'; img-src 'self' data: https://images.unsplash.com https://plus.unsplash.com https://purecatamphetamine.github.io https://api.qrserver.com; font-src 'self'; connect-src 'self' https://ipapi.co https://www.google.com; frame-src https://www.google.com https://maps.google.com https://archive.org https://drive.google.com; media-src 'self' https://ftp.osuosl.org https://archive.org https://*.archive.org https://drive.usercontent.google.com https://drive.google.com";
 
 export function buildContentSecurityPolicy(
   nonce: string | null,
@@ -77,7 +77,7 @@ export function buildContentSecurityPolicy(
     "img-src 'self' data: https://images.unsplash.com https://plus.unsplash.com https://purecatamphetamine.github.io https://api.qrserver.com",
     "font-src 'self'",
     "connect-src 'self' https://ipapi.co https://www.google.com",
-    "frame-src https://www.google.com https://maps.google.com",
-    "media-src 'self' https://ftp.osuosl.org",
+    "frame-src https://www.google.com https://maps.google.com https://archive.org https://drive.google.com",
+    "media-src 'self' https://ftp.osuosl.org https://archive.org https://*.archive.org https://drive.usercontent.google.com https://drive.google.com",
   ].join("; ");
 }

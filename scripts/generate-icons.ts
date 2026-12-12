@@ -42,6 +42,7 @@ const iconSets: Record<string, IconSet> = {
 const STATIC_ICONS = [
   "fluent-mdl2:touch",
   "heroicons:arrow-path",
+  "heroicons:arrow-path-16-solid",
   "heroicons:briefcase",
   "heroicons:calendar",
   "heroicons:check-circle",
@@ -54,6 +55,8 @@ const STATIC_ICONS = [
   "heroicons:pause-16-solid",
   "heroicons:play-16-solid",
   "heroicons:play-circle-16-solid",
+  "heroicons:speaker-wave-16-solid",
+  "heroicons:speaker-x-mark-16-solid",
   "heroicons:user-group",
   "heroicons:x-mark",
   "heroicons:x-mark-16-solid",

@@ -69,6 +69,9 @@ id_rsa*
 id_ed25519*
 /.auth/
 
+# Intro video is hosted on the Internet Archive with a Google Drive fallback (see INTRO_VIDEO_URL in app/constants.ts)
+/public/intro.mp4
+
 # Local databases / dumps (bundled app DB stays tracked)
 *.sqlite
 *.sqlite3

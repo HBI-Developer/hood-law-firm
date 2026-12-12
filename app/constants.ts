@@ -35,6 +35,24 @@ export const SUPPORTED_LANGUAGES = {
   en: { name: "English", direction: "ltr" },
 } as const;
 
+/**
+ * Intro video (29 MB) is hosted off-repo so it stays out of git, the build
+ * output, and our hosting bandwidth. Primary host is the Internet Archive
+ * (direct MP4 with range support); the same file on Google Drive is the
+ * fallback direct stream, and its `/preview` embed is the last resort.
+ */
+const INTRO_VIDEO_ITEM = "hood-lawfirm-intro";
+
+export const INTRO_VIDEO_URL = `https://archive.org/download/${INTRO_VIDEO_ITEM}/${INTRO_VIDEO_ITEM}.mp4`;
+
+const INTRO_VIDEO_DRIVE_ID = "1i-NMHGZs1KAH__-3Q47MBVghLyiqGgzv";
+
+export const INTRO_VIDEO_DRIVE_URL = `https://drive.usercontent.google.com/download?id=${INTRO_VIDEO_DRIVE_ID}&export=download&confirm=t`;
+
+export const INTRO_VIDEO_DRIVE_EMBED_URL = `https://drive.google.com/file/d/${INTRO_VIDEO_DRIVE_ID}/preview`;
+
+export const INTRO_VIDEO_POSTER = "/images/intro-poster.jpg";
+
 export const MAP_LINK = "https://maps.app.goo.gl/TEkAMmnjWA9uwiwS8";
 
 export const EMBED_MAP_LINK =

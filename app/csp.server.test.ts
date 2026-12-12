@@ -34,7 +34,7 @@ describe("buildContentSecurityPolicy", () => {
 
   it("builds the exact dev policy", () => {
     expect(buildContentSecurityPolicy("abc", CSP_STYLE_HASH, true)).toBe(
-      "default-src 'self'; base-uri 'none'; object-src 'none'; frame-ancestors 'none'; form-action 'self'; script-src 'self' 'unsafe-inline' 'unsafe-eval' https://www.google.com https://www.gstatic.com; style-src 'self' 'unsafe-inline'; img-src 'self' data: https://images.unsplash.com https://plus.unsplash.com https://purecatamphetamine.github.io https://api.qrserver.com; font-src 'self'; connect-src 'self' https://ipapi.co https://www.google.com; frame-src https://www.google.com https://maps.google.com; media-src 'self' https://ftp.osuosl.org",
+      "default-src 'self'; base-uri 'none'; object-src 'none'; frame-ancestors 'none'; form-action 'self'; script-src 'self' 'unsafe-inline' 'unsafe-eval' https://www.google.com https://www.gstatic.com; style-src 'self' 'unsafe-inline'; img-src 'self' data: https://images.unsplash.com https://plus.unsplash.com https://purecatamphetamine.github.io https://api.qrserver.com; font-src 'self'; connect-src 'self' https://ipapi.co https://www.google.com; frame-src https://www.google.com https://maps.google.com https://archive.org https://drive.google.com; media-src 'self' https://ftp.osuosl.org https://archive.org https://*.archive.org https://drive.usercontent.google.com https://drive.google.com",
     );
   });
 
@@ -42,7 +42,7 @@ describe("buildContentSecurityPolicy", () => {
     const libHashes =
         "'sha256-47DEQpj8HBSa+/TImW+5JCeuQeRkm5NMpJWZG3hSuFU=' 'sha256-StEaX+se6YS7pqjzrzMIA0KaX9zF/8zAhvQXZAe5epY=' 'sha256-38RhXrc7EdReTKsOm23ZPOCUgniTUUcjky8QOOrQx6o='",
       tail =
-        "style-src-attr 'unsafe-inline'; img-src 'self' data: https://images.unsplash.com https://plus.unsplash.com https://purecatamphetamine.github.io https://api.qrserver.com; font-src 'self'; connect-src 'self' https://ipapi.co https://www.google.com; frame-src https://www.google.com https://maps.google.com; media-src 'self' https://ftp.osuosl.org",
+        "style-src-attr 'unsafe-inline'; img-src 'self' data: https://images.unsplash.com https://plus.unsplash.com https://purecatamphetamine.github.io https://api.qrserver.com; font-src 'self'; connect-src 'self' https://ipapi.co https://www.google.com; frame-src https://www.google.com https://maps.google.com https://archive.org https://drive.google.com; media-src 'self' https://ftp.osuosl.org https://archive.org https://*.archive.org https://drive.usercontent.google.com https://drive.google.com",
       prod = (scriptSrc: string, styleElemSrc: string) =>
         `default-src 'self'; base-uri 'none'; object-src 'none'; frame-ancestors 'none'; form-action 'self'; script-src ${scriptSrc}; style-src 'self'; style-src-elem ${styleElemSrc}; ${tail}`;
 
