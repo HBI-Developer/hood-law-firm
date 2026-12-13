@@ -112,6 +112,7 @@ test("spider and active-scan safe GET pages", async () => {
   }
 
   await waitForZap(() => zap.passiveRecords(), 0, 180_000, "passive scan");
+  expect(await zap.passiveRecords(), "passive scan drains to zero").toBe(0);
 });
 
 test("no high-risk ZAP alerts", async () => {
