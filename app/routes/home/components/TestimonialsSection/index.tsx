@@ -17,7 +17,7 @@ export default function TestimonialsSection() {
     testimonialsError = fetcher.data?.testimonialsError ?? loaderData.testimonialsError,
     isLoading = fetcher.state !== "idle",
     handleRetry = () => {
-      fetcher.load(window.location.pathname);
+      void fetcher.load(window.location.pathname);
     },
     DOUBLED_REVIEWS =
       REVIEWS.length > 0 && REVIEWS.length < 10 ? [...REVIEWS, ...REVIEWS] : REVIEWS,

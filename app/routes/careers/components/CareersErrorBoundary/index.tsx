@@ -11,7 +11,7 @@ export default function CareersErrorBoundary() {
     if (error instanceof TypeError) {
       window.location.reload();
     } else {
-      revalidator.revalidate();
+      void revalidator.revalidate();
     }
   };
 

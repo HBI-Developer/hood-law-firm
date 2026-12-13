@@ -82,7 +82,7 @@ export default function ConsultationForm() {
       });
       formData.append("recaptchaToken", token);
 
-      fetcher.submit(formData, {
+      void fetcher.submit(formData, {
         method: "POST",
         action: window.location.pathname,
       });

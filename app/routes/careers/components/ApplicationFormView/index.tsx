@@ -123,7 +123,7 @@ export default function ApplicationFormView({ jobTitle, onBack, onClose, t }: Pr
         formData.append("recaptchaToken", token);
         if (resumeFile) formData.append("resume", resumeFile);
 
-        fetcher.submit(formData, {
+        void fetcher.submit(formData, {
           method: "POST",
           encType: "multipart/form-data",
           action: window.location.pathname,

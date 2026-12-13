@@ -6,7 +6,7 @@ function readableInlineColor(color: string): string {
   const match = /^#([0-9a-f]{6})$/i.exec(color.trim());
   if (!match) return color;
 
-  let [r, g, b] = [0, 2, 4].map((index) => parseInt(match[1].slice(index, index + 2), 16));
+  let [r, g, b] = [0, 2, 4].map((index) => Number.parseInt(match[1].slice(index, index + 2), 16));
   const ratio = () => {
     const luminance = [r, g, b]
       .map((value) => {

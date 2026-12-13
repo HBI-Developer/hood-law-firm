@@ -13,7 +13,7 @@ export default function ServicesSection() {
     hasError = fetcher.data?.servicesError ?? loaderData.servicesError,
     isLoading = fetcher.state !== "idle",
     handleRetry = () => {
-      fetcher.load(window.location.pathname);
+      void fetcher.load(window.location.pathname);
     };
 
   return (

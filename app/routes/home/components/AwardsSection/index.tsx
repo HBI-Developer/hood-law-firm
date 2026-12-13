@@ -37,7 +37,7 @@ export default function AwardsSection() {
     isLoading = fetcher.state !== "idle",
     [slideWidths, setSlideWidths] = useState<SlideWidthMap | null>(null),
     handleRetry = () => {
-      fetcher.load(window.location.pathname);
+      void fetcher.load(window.location.pathname);
     },
     autoScrollSpeed = useMemo(() => {
       if (!slideWidths) return 1;

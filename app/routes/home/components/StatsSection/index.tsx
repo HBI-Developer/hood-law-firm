@@ -13,7 +13,7 @@ export default function StatsSection() {
     hasError = fetcher.data?.statsError ?? loaderData.statsError,
     isLoading = fetcher.state !== "idle",
     handleRetry = () => {
-      fetcher.load(window.location.pathname);
+      void fetcher.load(window.location.pathname);
     };
 
   return (

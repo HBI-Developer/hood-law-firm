@@ -36,7 +36,7 @@ export default function TeamSection() {
       TEAM_DATA.filter((member: TeamMember) => member.job === activeTab),
     ),
     handleRetry = () => {
-      fetcher.load(window.location.pathname);
+      void fetcher.load(window.location.pathname);
     },
     changeTeam = useCallback(() => {
       setCurrentTeam(TEAM_DATA.filter((member: TeamMember) => member.job === activeTab));
