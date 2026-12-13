@@ -19,11 +19,23 @@ if not OUT.is_relative_to(ROOT):
 
 lock_text = (ROOT / "pnpm-lock.yaml").read_text()
 
-# package key followed immediately by its resolution line (packages sections
-# of both lockfile documents; snapshots have no resolution line).
-entry_re = re.compile(
-    r"^  '?([^'\n]+?)'?:\s*\n\s+resolution: \{integrity: ([^}]+)\}", re.M
-)
+# Package key line followed immediately by its resolution line (packages
+# sections of both lockfile documents; snapshots have no resolution line).
+# Parsed line by line: the equivalent multiline regex backtracked
+# super-linearly over the whole lockfile (Sonar python:S8786).
+KEY_RE = re.compile(r"^  (?:'([^'\n]+)'|([^:\n]+?)):\s*$")
+RESOLUTION_RE = re.compile(r"^\s+resolution: \{integrity: ([^}]+)\}")
+
+
+def lock_entries(text):
+    lines = text.splitlines()
+    for index, line in enumerate(lines[:-1]):
+        key_match = KEY_RE.match(line)
+        if not key_match:
+            continue
+        resolution_match = RESOLUTION_RE.match(lines[index + 1])
+        if resolution_match:
+            yield (key_match.group(1) or key_match.group(2)), resolution_match.group(1)
 
 
 def split_nv(key: str):
@@ -75,7 +87,7 @@ def lic_entries(value):
 
 components = []
 seen = set()
-for key, integrity in entry_re.findall(lock_text):
+for key, integrity in lock_entries(lock_text):
     name, version = split_nv(key)
     if (name, version) in seen or not version:
         continue
