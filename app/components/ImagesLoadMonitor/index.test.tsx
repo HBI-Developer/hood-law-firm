@@ -185,6 +185,22 @@ describe("ImagesLoadMonitor", () => {
     expect(store.getState().loading.generation).toBe(afterLoading);
   });
 
+  it("clears a click-pending flag when navigation idles on the same path", () => {
+    const { store, rerender } = setup();
+
+    state.navigationState = "loading";
+    rerender();
+
+    // A click lands in the same commit that idles the router: the pending
+    // flag arrives together with navigation.state="idle", so the release
+    // below is the only thing clearing it (while still "loading", the
+    // isLoading() dispatch above would clear it instead).
+    state.navigationState = "idle";
+    act(() => store.dispatch(markPendingNavigation()));
+
+    expect(store.getState().loading.pendingNavigation).toBe(false);
+  });
+
   it("dispatches isLoading when only the pathname changes", () => {
     const { store, rerender } = setup();
     state.imagesLoaded = false;

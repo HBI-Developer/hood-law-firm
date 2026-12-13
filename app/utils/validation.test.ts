@@ -117,6 +117,11 @@ describe("hardened field inputs", () => {
       success: true,
       data: "Please help\nwith my case.",
     });
+    // Tabs are legitimate message whitespace, like line breaks.
+    expect(messageField.safeParse("Please\thelp with my case.")).toEqual({
+      success: true,
+      data: "Please\thelp with my case.",
+    });
   });
 
   it("trims subjects and treats whitespace-only cover letters as absent", () => {

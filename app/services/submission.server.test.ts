@@ -203,6 +203,27 @@ describe("verifyRecaptchaDetailed", () => {
     });
   });
 
+  it.each([500, 199])("classifies siteverify HTTP %i as unavailable", async (status) => {
+    vi.stubEnv("RECAPTCHA_SECRET_KEY", "secret");
+    vi.stubGlobal(
+      "fetch",
+      vi.fn().mockResolvedValue({ status, json: async () => ({ success: true, score: 0.9 }) }),
+    );
+    vi.spyOn(console, "error").mockImplementation(() => {});
+
+    expect(await verifyRecaptchaDetailed("token")).toEqual({ ok: false, reason: "unavailable" });
+  });
+
+  it("proceeds when the verifier response carries no HTTP status", async () => {
+    vi.stubEnv("RECAPTCHA_SECRET_KEY", "secret");
+    vi.stubGlobal(
+      "fetch",
+      vi.fn().mockResolvedValue({ json: async () => ({ success: true, score: 0.9 }) }),
+    );
+
+    expect(await verifyRecaptchaDetailed("token")).toEqual({ ok: true });
+  });
+
   it("classifies a missing secret in production as misconfigured", async () => {
     vi.stubEnv("RECAPTCHA_SECRET_KEY", "");
     vi.stubEnv("NODE_ENV", "production");
@@ -255,6 +276,8 @@ describe("sendEmailDetailed", () => {
     [new Error("Brevo sendTransacEmail timed out after 10000ms"), "timeout"],
     [new TypeError("fetch failed"), "unavailable"],
     [new Error("boom"), "delivery_failed"],
+    ["network failure", "unavailable"],
+    [null, "delivery_failed"],
   ] as const)("classifies Brevo failure %s as %s", async (error, reason) => {
     vi.stubEnv("BREVO_API_KEY", "api-key");
     sendTransacEmail.mockRejectedValue(error);
