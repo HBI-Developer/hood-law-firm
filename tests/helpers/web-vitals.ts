@@ -1,10 +1,13 @@
 import { readFileSync } from "node:fs";
+import { createRequire } from "node:module";
 import path from "node:path";
 import type { Page } from "@playwright/test";
 
-const VITALS_BUNDLE = path.resolve(
-  process.cwd(),
-  "node_modules/web-vitals/dist/web-vitals.attribution.iife.js",
+// Resolve through the package entry so the pnpm layout stays correct (and
+// knip sees the dependency); the IIFE build ships next to the UMD entry.
+const VITALS_BUNDLE = path.join(
+  path.dirname(createRequire(import.meta.url).resolve("web-vitals/attribution.js")),
+  "web-vitals.attribution.iife.js",
 );
 
 export interface VitalMetric {
@@ -44,7 +47,7 @@ export async function installWebVitals(page: Page) {
   });
 }
 
-export async function readWebVitals(page: Page): Promise<VitalMetric[]> {
+async function readWebVitals(page: Page): Promise<VitalMetric[]> {
   return page.evaluate(() => window.__vitals ?? []);
 }
 

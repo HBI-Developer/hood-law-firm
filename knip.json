@@ -1,5 +1,6 @@
 {
   "$schema": "https://unpkg.com/knip@6/schema.json",
-  "ignoreFiles": [".netlify/v1/functions/**"],
-  "ignoreDependencies": ["gremlins.js"]
+  "entry": ["lighthouserc.js", "lighthouserc.mobile.js"],
+  "ignoreBinaries": ["podman"],
+  "ignoreDependencies": ["gremlins.js", "web-vitals"]
 }

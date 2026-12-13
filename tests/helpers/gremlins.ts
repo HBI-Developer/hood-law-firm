@@ -153,7 +153,7 @@ export function collectServerErrors(page: Page): string[] {
  * (error_fetching_data title, "<status> - <text>"), and the 404 NotFound.
  * Deliberately exact phrases so article/blog copy cannot false-positive.
  */
-export const ERROR_BOUNDARY_PATTERNS: RegExp[] = [
+const ERROR_BOUNDARY_PATTERNS: RegExp[] = [
   /unable to fetch data at the moment/i,
   /an unexpected error occurred/i,
   /sorry, something went wrong while processing your request/i,

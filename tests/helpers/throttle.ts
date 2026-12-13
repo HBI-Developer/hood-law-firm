@@ -1,7 +1,7 @@
 import type { CDPSession, Page } from "@playwright/test";
 
 /** CDP profiles in bytes/second and milliseconds. */
-export const NETWORK_PROFILES = {
+const NETWORK_PROFILES = {
   wifi: { throughput: 0, latency: 0, label: "no throttling" },
   "fast-3g": { throughput: 1_600_000 / 8, latency: 562.5, label: "Fast 3G" },
   "slow-3g": { throughput: 400_000 / 8, latency: 2_000, label: "Slow 3G" },

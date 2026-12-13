@@ -88,9 +88,3 @@ export async function openLanguageSwitcher(page: Page) {
     .filter({ hasText: /english|عربي/i })
     .first();
 }
-
-export async function switchLanguage(page: Page) {
-  await (await openLanguageSwitcher(page)).click();
-  await expect(page).toHaveURL(/\/(en|ar)(\/|$)/);
-  await waitForAppReady(page);
-}
