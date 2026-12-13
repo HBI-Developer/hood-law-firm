@@ -87,11 +87,14 @@ jobs:
       # Desktop + Pixel 7 (mobile) are both Chromium; no WebKit needed.
       - run: pnpm exec playwright install --with-deps chromium
       - name: Run monkey suite (fast on PR/push, seed sweep nightly/on dispatch)
+        env:
+          EVENT_NAME: ${{ github.event_name }}
+          MONKEY_SEEDS: ${{ inputs.monkey_seeds }}
         run: |
-          if [ "${{ github.event_name }}" = "schedule" ]; then
+          if [ "$EVENT_NAME" = "schedule" ]; then
             pnpm test:e2e:monkey:sweep
-          elif [ -n "${{ inputs.monkey_seeds }}" ]; then
-            pnpm test:e2e:monkey:sweep -- --seeds "${{ inputs.monkey_seeds }}"
+          elif [ -n "$MONKEY_SEEDS" ]; then
+            pnpm test:e2e:monkey:sweep -- --seeds "$MONKEY_SEEDS"
           else
             pnpm test:e2e:monkey
           fi
