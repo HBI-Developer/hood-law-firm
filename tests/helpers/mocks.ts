@@ -159,14 +159,11 @@ async function encodeSingleFetchResult(value: unknown) {
  * Server-side validation is covered by the Vitest action tests; here we verify
  * the client integration (fetcher state, feedback UI, form reset).
  */
-export async function mockSubmission(
-  page: Page,
-  response: SubmissionResponse = { status: "success" },
-  statusCode = 200,
-) {
+export async function mockSubmission(page: Page, response?: SubmissionResponse, statusCode = 200) {
+  const effectiveResponse = response ?? { status: "success" };
   await page.route(/\/\w\w\/(contact|careers)(\/\d+)?(\.data)?$/, async (route) => {
     if (route.request().method() !== "POST") return route.continue();
-    const body = await encodeSingleFetchResult(response);
+    const body = await encodeSingleFetchResult(effectiveResponse);
     return route.fulfill({
       status: statusCode,
       contentType: "text/x-script",
