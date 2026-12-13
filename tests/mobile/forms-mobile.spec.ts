@@ -19,7 +19,9 @@ test("contact form works with a shrunken virtual-keyboard viewport", async ({ pa
   await page.getByLabel("Type of Service").selectOption({ index: 0 });
   await page.getByLabel("Message").fill("A short consultation request for mobile testing.");
 
-  const before = page.viewportSize()!;
+  const before = page.viewportSize();
+  expect(before, "page viewport must be configured").not.toBeNull();
+  if (!before) throw new Error("page viewport is not configured");
   await page.setViewportSize({ width: before.width, height: Math.round(before.height * 0.6) });
   await page.getByRole("button", { name: /submit/i }).scrollIntoViewIfNeeded();
   const reachable = await page.locator('button[type="submit"]').first().isVisible();

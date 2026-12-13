@@ -14,8 +14,9 @@ for (const locale of ["en", "ar"] as const) {
       const portrait = await inspectVisualState(page);
       const before = page.viewportSize();
       expect(before).not.toBeNull();
+      if (!before) throw new Error("page viewport is not configured");
 
-      await page.setViewportSize({ width: before!.height, height: before!.width });
+      await page.setViewportSize({ width: before.height, height: before.width });
       await page.waitForTimeout(600);
       let landscapeOverlayStuck = false;
       try {
@@ -26,8 +27,8 @@ for (const locale of ["en", "ar"] as const) {
 
       const landscape = await inspectVisualState(page);
       expect(landscape.brokenImages, "broken images after rotation").toEqual([]);
-      expect(Math.abs(landscape.viewport.width - before!.height)).toBeLessThanOrEqual(6);
-      expect(Math.abs(landscape.viewport.height - before!.width)).toBeLessThanOrEqual(6);
+      expect(Math.abs(landscape.viewport.width - before.height)).toBeLessThanOrEqual(6);
+      expect(Math.abs(landscape.viewport.height - before.width)).toBeLessThanOrEqual(6);
       await expect(page.locator("h1, h2").first()).toBeVisible();
 
       const id = `${testInfo.project.name}-${locale}-${route.replace(/\W/g, "-")}`;

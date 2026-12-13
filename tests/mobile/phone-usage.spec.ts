@@ -99,7 +99,10 @@ for (const locale of ["en", "ar"] as const) {
 }
 
 test("language switch from drawer leaves no cover behind", async ({ page }) => {
-  const width = page.viewportSize()!.width;
+  const viewport = page.viewportSize();
+  expect(viewport, "page viewport must be configured").not.toBeNull();
+  if (!viewport) throw new Error("page viewport is not configured");
+  const width = viewport.width;
   test.skip(width >= 768, "drawer is only used below the md breakpoint");
   await gotoMobile(page, "/");
 
@@ -148,7 +151,10 @@ test("language switch from drawer leaves no cover behind", async ({ page }) => {
 test("awards carousel follows a held touch and resumes after release", async ({ page }) => {
   const browser = page.context().browser()?.browserType().name();
   test.skip(browser !== "chromium", "CDP touch events are Chromium-only");
-  const width = page.viewportSize()!.width;
+  const viewport = page.viewportSize();
+  expect(viewport, "page viewport must be configured").not.toBeNull();
+  if (!viewport) throw new Error("page viewport is not configured");
+  const width = viewport.width;
   test.skip(width >= 1024, "touch marquee check targets phones");
 
   await gotoMobile(page, "/");
@@ -274,7 +280,10 @@ test("team dots stay inside the viewport", async ({ page }) => {
 });
 
 test("team card fits a short landscape viewport", async ({ page }) => {
-  const { width, height } = page.viewportSize()!;
+  const viewport = page.viewportSize();
+  expect(viewport, "page viewport must be configured").not.toBeNull();
+  if (!viewport) throw new Error("page viewport is not configured");
+  const { width, height } = viewport;
   test.skip(!(width > height && height <= 600 && width < 1024), "short landscape phones only");
 
   await gotoMobile(page, "/about");

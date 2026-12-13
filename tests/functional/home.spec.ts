@@ -4,7 +4,7 @@ test.describe("Home page widgets", () => {
   test("hero, stats, awards and testimonials render localized content", async ({ page }) => {
     await gotoLocalized(page, "/");
     await expect(page.getByRole("heading", { level: 1 }).first()).toBeVisible();
-    const text = await page.locator("main").innerText();
+    const text = (await page.locator("main").textContent()) ?? "";
     expect(text).toMatch(/awards|recognitions/i);
     expect(text).toMatch(/testimonial|client/i);
   });

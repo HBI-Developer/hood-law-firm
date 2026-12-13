@@ -4,11 +4,11 @@ import { firstArticleSlug } from "./helpers/data";
 import { mockExternalServices } from "./helpers/mocks";
 
 /** Every spec gets deterministic third-party responses unless it opts out. */
-export const test = base.extend<{ autoMocks: void }>({
+export const test = base.extend<{ autoMocks: undefined }>({
   autoMocks: [
     async ({ page }, use) => {
       await mockExternalServices(page);
-      await use();
+      await use(undefined);
     },
     { auto: true },
   ],

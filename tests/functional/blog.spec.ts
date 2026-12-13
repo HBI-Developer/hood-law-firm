@@ -28,7 +28,7 @@ test.describe("Blog and article flows", () => {
   test("article shows reading time, views and a progress indicator", async ({ page }) => {
     await gotoLocalized(page, `/article/${firstArticleSlug("en")}`);
     await expect(page.locator("h1").first()).toBeVisible();
-    const text = await page.locator("body").innerText();
+    const text = (await page.locator("body").textContent()) ?? "";
     expect(text).toMatch(
       /minutes to read|minute to read|دقائق للقراءة|دقيقة للقراءة|دقيقتان للقراءة/i,
     );

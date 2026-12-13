@@ -5,7 +5,7 @@ test.describe("Navigation and routing", () => {
     test(`${route} renders without a server error`, async ({ page }) => {
       await gotoLocalized(page, route);
       await expect(page.locator("h1, h2").first()).toBeVisible();
-      const body = await page.locator("body").innerText();
+      const body = (await page.locator("body").textContent()) ?? "";
       expect(body).not.toMatch(/Internal Server Error|An unexpected error occurred/i);
     });
   }
@@ -25,7 +25,9 @@ test.describe("Navigation and routing", () => {
       await page.locator(`nav a[href="${href}"]`).first().click();
       await expect(page).toHaveURL(new RegExp(`${href.replace("/", "\\/")}$`));
       await expect(page.locator("h1, h2").first()).toBeVisible();
-      expect(await page.locator("body").innerText()).not.toMatch(/unexpected error occurred/i);
+      expect((await page.locator("body").textContent()) ?? "").not.toMatch(
+        /unexpected error occurred/i,
+      );
       await gotoLocalized(page, "/");
     }
   });
@@ -48,7 +50,7 @@ test.describe("Navigation and routing", () => {
   test("service detail renders its content sections and CTA", async ({ page }) => {
     await gotoLocalized(page, "/service/corporate");
     await expect(page.locator("h1, h2").first()).toBeVisible();
-    const text = await page.locator("main").innerText();
+    const text = (await page.locator("main").textContent()) ?? "";
     expect(text.length).toBeGreaterThan(300);
     const cta = page.locator('main a[href*="/en/contact"]').last();
     await expect(cta).toBeVisible();

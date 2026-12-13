@@ -8,7 +8,10 @@ test("vertical touch swipe scrolls the page", async ({ page }, testInfo) => {
   const overlayStuck = await gotoMobile(page, "/");
   await dismissDisclaimer(page);
   const session = await page.context().newCDPSession(page);
-  const { width, height } = page.viewportSize()!;
+  const viewport = page.viewportSize();
+  expect(viewport, "page viewport must be configured").not.toBeNull();
+  if (!viewport) throw new Error("page viewport is not configured");
+  const { width, height } = viewport;
   const x = Math.round(width / 2);
 
   await session.send("Input.dispatchTouchEvent", {
@@ -29,7 +32,10 @@ test("vertical touch swipe scrolls the page", async ({ page }, testInfo) => {
 });
 
 test("language switch keeps RTL layout usable", async ({ page }, testInfo) => {
-  const width = page.viewportSize()!.width;
+  const viewport = page.viewportSize();
+  expect(viewport, "page viewport must be configured").not.toBeNull();
+  if (!viewport) throw new Error("page viewport is not configured");
+  const width = viewport.width;
   const overlayStuck = await gotoMobile(page, "/about");
   await dismissDisclaimer(page);
 

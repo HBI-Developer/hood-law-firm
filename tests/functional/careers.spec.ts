@@ -33,7 +33,7 @@ test.describe("Careers", () => {
       .getByRole("button", { name: /^apply$/i })
       .first()
       .click();
-    const text = await page.locator("body").innerText();
+    const text = (await page.locator("body").textContent()) ?? "";
     expect(text).toMatch(/job description|full time|deadline/i);
   });
 

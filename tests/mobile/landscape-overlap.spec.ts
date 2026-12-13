@@ -1,9 +1,6 @@
 import { dismissDisclaimer, expect, gotoMobile, test } from "../fixtures";
 import { recordFinding } from "../helpers/findings";
 
-const intersects = (a: DOMRect, b: DOMRect) =>
-  a.left < b.right && a.right > b.left && a.top < b.bottom && a.bottom > b.top;
-
 test("contact submit is reachable in landscape", async ({ page }, testInfo) => {
   await gotoMobile(page, "/contact");
   const submit = page.locator('button[type="submit"]').first();
