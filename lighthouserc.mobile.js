@@ -35,6 +35,8 @@ export default {
       preset: "lighthouse:recommended",
       assertions: {
         "inspector-issues": "off",
+        // Google reCAPTCHA on /en/contact intentionally sets third-party cookies.
+        "third-party-cookies": "off",
         "unused-javascript": ["warn", { maxNumericValue: 150_000, maxLength: 10 }],
         "categories:performance": ["error", { minScore: 0.5 }],
         "categories:accessibility": ["error", { minScore: 0.9 }],

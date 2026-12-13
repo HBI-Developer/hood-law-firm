@@ -29,6 +29,8 @@ export default {
         // Fires on react-aria's caught eval feature-probe; CSP probe test
         // (tests/security/csp-probe.spec.ts) proves it is the only violation.
         "inspector-issues": "off",
+        // Google reCAPTCHA on /en/contact intentionally sets third-party cookies.
+        "third-party-cookies": "off",
         // Shared-chunk architecture: each route uses a subset of the common
         // components chunk. Warn past ~150 KiB wasted instead of failing.
         "unused-javascript": ["warn", { maxNumericValue: 150_000, maxLength: 10 }],
