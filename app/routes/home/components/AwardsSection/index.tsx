@@ -54,6 +54,7 @@ export default function AwardsSection() {
       {
         loop: true,
         align: "start",
+        dragFree: true,
         direction: isRtl ? "rtl" : "ltr",
       },
       [
@@ -67,14 +68,17 @@ export default function AwardsSection() {
       ],
     );
 
-  // Android Chrome can synthesize mouse-enter before a touch drag, which
-  // makes AutoScroll keep fighting the gesture. Stop explicitly for touch
-  // pointers only; resume shortly after the carousel settles.
+  // Pause while hovered or dragged; resume only after the pointer leaves
+  // (mouse) or 3s after the carousel settles (touch). Android Chrome can
+  // synthesize mouse-enter before a touch drag, so pointer state is tracked
+  // explicitly instead of relying on AutoScroll's mouse-enter handling alone.
   useEffect(() => {
     if (!emblaApi) return;
 
     const root = emblaApi.rootNode();
     let resumeTimer: ReturnType<typeof setTimeout> | null = null;
+    let hovered = false;
+    let dragging = false;
 
     const clearResume = () => {
       if (resumeTimer !== null) {
@@ -82,25 +86,53 @@ export default function AwardsSection() {
         resumeTimer = null;
       }
     };
-    const handlePointerDown = (event: PointerEvent) => {
-      if (event.pointerType !== "touch") return;
-      clearResume();
-      emblaApi.plugins().autoScroll?.stop();
-    };
+    const stop = () => emblaApi.plugins().autoScroll?.stop();
+    const play = () => emblaApi.plugins().autoScroll?.play();
     const scheduleResume = () => {
       clearResume();
+      if (hovered || dragging) return;
       resumeTimer = setTimeout(() => {
         resumeTimer = null;
-        emblaApi.plugins().autoScroll?.play();
+        if (!hovered && !dragging) play();
       }, 3000);
     };
+    const handleMouseEnter = () => {
+      hovered = true;
+      clearResume();
+      stop();
+    };
+    const handleMouseLeave = () => {
+      hovered = false;
+      if (!dragging) {
+        clearResume();
+        play();
+      }
+    };
+    const handlePointerDown = () => {
+      dragging = true;
+      clearResume();
+      stop();
+    };
+    const handlePointerEnd = () => {
+      if (!dragging) return;
+      dragging = false;
+      scheduleResume();
+    };
 
+    root.addEventListener("mouseenter", handleMouseEnter);
+    root.addEventListener("mouseleave", handleMouseLeave);
     root.addEventListener("pointerdown", handlePointerDown, { capture: true });
+    window.addEventListener("pointerup", handlePointerEnd, { capture: true });
+    window.addEventListener("pointercancel", handlePointerEnd, { capture: true });
     emblaApi.on("settle", scheduleResume);
 
     return () => {
       clearResume();
+      root.removeEventListener("mouseenter", handleMouseEnter);
+      root.removeEventListener("mouseleave", handleMouseLeave);
       root.removeEventListener("pointerdown", handlePointerDown, { capture: true });
+      window.removeEventListener("pointerup", handlePointerEnd, { capture: true });
+      window.removeEventListener("pointercancel", handlePointerEnd, { capture: true });
       emblaApi.off("settle", scheduleResume);
     };
   }, [emblaApi]);
@@ -155,7 +187,7 @@ export default function AwardsSection() {
             <div className="absolute inset-y-0 left-0 w-20 md:w-40 bg-linear-to-r from-white to-transparent z-10 pointer-events-none" />
             <div className="absolute inset-y-0 right-0 w-20 md:w-40 bg-linear-to-l from-white to-transparent z-10 pointer-events-none" />
 
-            <div ref={emblaRef} className="embla">
+            <div ref={emblaRef} className="embla cursor-grab active:cursor-grabbing">
               <div className="embla__container">
                 {AWARDS.map((award: InferSelectModel<typeof awards>) => {
                   return (
@@ -169,7 +201,7 @@ export default function AwardsSection() {
                       }
                       title={award.name}
                     >
-                      <div className="h-full px-4 grayscale opacity-50 hover:grayscale-0 hover:opacity-100 transition-all duration-500 transform hover:scale-110 origin-center">
+                      <div className="h-full px-4 grayscale-0 opacity-100 md:opacity-50 md:grayscale hover:grayscale-0 hover:opacity-100 transition-all duration-500 transform hover:scale-110 origin-center">
                         <img
                           src={award.image}
                           alt={award.name}
