@@ -8,6 +8,7 @@ mkdirSync(path.join(process.cwd(), "reports", "e2e"), { recursive: true });
 /** Production build only: dev-server metrics are not representative. */
 export default defineConfig({
   testDir: "./tests/performance",
+  outputDir: "test-results/perf-artifacts",
   fullyParallel: false,
   workers: 1,
   retries: 0,
