@@ -14,7 +14,7 @@ const root = process.cwd(),
   files = fs
     .readdirSync(migrationsDir)
     .filter((file) => file.endsWith(".sql"))
-    .sort();
+    .sort((a, b) => a.localeCompare(b));
 
 if (files.length !== EXPECTED_DATABASE_VERSION) {
   throw new Error(
