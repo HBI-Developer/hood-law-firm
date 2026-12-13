@@ -1,0 +1,11 @@
+flowchart TD
+    S0["WhatsAppWidget (MainLayout, fixed bottom-left, pointer-events-none shell..."]
+    S1["waLink built from PHONE_NUMBER (spaces stripped in QR data URL) + encode..."]
+    S2["QrCode: img load/error state machine (loading skeleton w/ pulse+spinner ..."]
+    S3["DisclaimerBanner: SSR-stable initial visible; effect reads sessionStorag..."]
+    S0 --> S1
+    S1 --> S2
+    S2 --> S3
+    S3 --> END(["done"])
+    S3 -. edge .-> B0["QR generator (api.qrserver.com) down/slow -> skeleton until watchdog? no..."]
+    S3 -. edge .-> B1["sessionStorage unavailable -> catch? (direct getItem in effect; throws w..."]

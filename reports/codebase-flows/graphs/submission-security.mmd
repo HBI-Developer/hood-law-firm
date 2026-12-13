@@ -1,0 +1,19 @@
+flowchart TD
+    S0["verifyRecaptchaDetailed: missing RECAPTCHA_SECRET_KEY -> dev fail-open {..."]
+    S1["POST siteverify via fetchWithTimeout (5s, 2 retries); non-2xx -> 'unavai..."]
+    S2["human = success && score>=0.5 && (no expectedAction || action matches); ..."]
+    S3["Network/throw -> 'unavailable' (fail closed)"]
+    S4["sendEmailDetailed: missing BREVO_API_KEY -> 'not_configured'; else Brevo..."]
+    S5["brevoFailureReason(error): 'timed out' substring -> timeout; statusCode/..."]
+    S6["Response mappers: recaptchaFailureResponse bot->403, unavailable/misconf..."]
+    S7["identityFromFormData extracts the 4 shared identity fields; escapeHtml s..."]
+    S0 --> S1
+    S1 --> S2
+    S2 --> S3
+    S3 --> S4
+    S4 --> S5
+    S5 --> S6
+    S6 --> S7
+    S7 --> END(["done"])
+    S7 -. edge .-> B0["Score boundary: >=0.5 passes (tested at boundary)"]
+    S7 -. edge .-> B1["Expected-action mismatch counts as bot (403, user told to retry)"]

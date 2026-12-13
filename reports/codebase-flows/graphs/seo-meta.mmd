@@ -1,0 +1,12 @@
+flowchart TD
+    S0["Loader builds metaTags via pageMetaTags(t, title, description) — title t..."]
+    S1["createMeta receives loaderData.metaTags and emits [{title}, {name:'descr..."]
+    S2["No loaderData (error boundary render) -> fallback [{title: 'Law Firm'}]"]
+    S3["Home/service loaders hand-build metaTags objects instead of pageMetaTags..."]
+    S4["Article loader truncates summary to 150 chars + '...' for the descriptio..."]
+    S0 --> S1
+    S1 --> S2
+    S2 --> S3
+    S3 --> S4
+    S4 --> END(["done"])
+    S4 -. edge .-> B0["loaderData undefined -> generic title only, no description tag"]

@@ -1,0 +1,948 @@
+flowchart LR
+
+subgraph 0[".."]
+subgraph 1[".."]
+subgraph 2[".."]
+subgraph 3[".."]
+subgraph 4[".."]
+subgraph 5[".."]
+subgraph 6["mirror"]
+subgraph 7["repo"]
+subgraph 8["code2flow-src"]
+subgraph 9["app"]
+subgraph A["assets"]
+B["logos.js"]
+end
+subgraph F["classes"]
+G["SQLite.server.js"]
+U["type.js"]
+end
+I["constants.js"]
+subgraph K["utils"]
+L["validation.js"]
+10["parseArticleContent.js"]
+1T["promises.js"]
+45["meta.js"]
+4A["getReadingTime.js"]
+4H["calculateReadingTime.js"]
+4I["viewedArticles.js"]
+52["parsePageParam.js"]
+5A["escapeHtml.js"]
+5B["validation.server.js"]
+6B["getDirection.js"]
+end
+subgraph M["databases"]
+N["config.server.js"]
+R["migrationVersion.server.js"]
+S["schema.js"]
+end
+subgraph V["components"]
+subgraph W["ArticleContent"]
+X["index.js"]
+end
+subgraph 11["DataEmptyState"]
+12["index.js"]
+end
+subgraph 15["DataErrorState"]
+16["index.js"]
+end
+subgraph 18["DisclaimerBanner"]
+19["index.js"]
+end
+subgraph 1A["Footer"]
+1B["index.js"]
+end
+subgraph 1D["NavLink"]
+1E["index.js"]
+end
+subgraph 1L["Header"]
+1M["index.js"]
+end
+subgraph 1O["LanguageSwitcher"]
+1P["index.js"]
+end
+subgraph 1U["ImagesLoadMonitor"]
+1V["index.js"]
+end
+subgraph 1Y["LanugageManager"]
+1Z["index.js"]
+end
+subgraph 20["LoadingScreen"]
+21["index.js"]
+end
+subgraph 24["ReadingProgressBar"]
+25["index.js"]
+end
+subgraph 26["RecaptchaManager"]
+27["index.js"]
+end
+subgraph 29["RouteErrorBoundary"]
+2A["index.js"]
+end
+subgraph 2B["WhatsAppWidget"]
+2C["QrCode.js"]
+2D["index.js"]
+end
+subgraph 2E["form"]
+2F["FormField.js"]
+2G["IdentityFields.js"]
+2J["UploadDropzone.js"]
+2K["index.js"]
+end
+2L["index.js"]
+end
+subgraph 1G["store"]
+subgraph 1H["slices"]
+1I["loading.js"]
+1S["language.js"]
+end
+3P["index.js"]
+end
+subgraph 1Q["i18n"]
+1R["language.js"]
+37["index.js"]
+3B["server.js"]
+end
+subgraph 1W["hooks"]
+1X["useImagesTracker.js"]
+2Z["useEmblaAutoplayReset.js"]
+30["useEmblaWheel.js"]
+31["useFormDraft.js"]
+32["useFormSubmitFeedback.js"]
+34["useGetUserCountry.js"]
+35["useOnline.js"]
+36["useSubmitGuard.js"]
+end
+2M["constants.server.js"]
+2N["cookies.server.js"]
+2O["critical-css.js"]
+2P["csp.server.js"]
+2R["entry.server.js"]
+2Y["global.d.js"]
+3F["icons.js"]
+subgraph 3H["layouts"]
+3I["MainLayout.js"]
+end
+3J["root.js"]
+subgraph 3M["routes"]
+subgraph 3N["not-found"]
+3O["index.js"]
+end
+subgraph 3T["about"]
+subgraph 3U["components"]
+subgraph 3V["AboutHero"]
+3W["index.js"]
+end
+subgraph 3X["IdentitySection"]
+3Y["index.js"]
+end
+subgraph 3Z["TeamSection"]
+40["index.js"]
+end
+43["index.js"]
+end
+44["index.js"]
+end
+subgraph 46["article"]
+subgraph 47["components"]
+subgraph 48["ArticleHeader"]
+49["index.js"]
+end
+end
+subgraph 4B["functions"]
+4C["getViews.js"]
+4D["loadParsedArticle.js"]
+end
+4E["index.js"]
+end
+subgraph 4J["blog"]
+subgraph 4K["functions"]
+4L["getArticleSummary.js"]
+4Z["getPaginationRange.js"]
+end
+subgraph 4M["components"]
+subgraph 4N["ArticleCard"]
+4O["index.js"]
+end
+subgraph 4P["ArticleList"]
+4Q["index.js"]
+end
+subgraph 4R["SkeletonCard"]
+4S["index.js"]
+end
+subgraph 4T["BlogErrorBoundary"]
+4U["index.js"]
+end
+subgraph 4V["BlogHeader"]
+4W["index.js"]
+end
+subgraph 4X["BlogPagination"]
+4Y["index.js"]
+end
+50["index.js"]
+end
+51["index.js"]
+end
+subgraph 53["careers"]
+subgraph 54["actions"]
+55["sendApplication.js"]
+end
+subgraph 5C["functions"]
+5D["validateFile.js"]
+5E["isPDF.js"]
+5X["getOpportunities.js"]
+end
+subgraph 5F["components"]
+subgraph 5G["ApplicationFormView"]
+5H["index.js"]
+end
+subgraph 5L["CareersErrorBoundary"]
+5M["index.js"]
+end
+subgraph 5N["CareersHero"]
+5O["index.js"]
+end
+subgraph 5P["EmptyState"]
+5Q["index.js"]
+end
+subgraph 5R["InfoItem"]
+5S["index.js"]
+end
+subgraph 5T["JobDetailsDialog"]
+5U["index.js"]
+end
+subgraph 5V["JobDetailsView"]
+5W["index.js"]
+end
+subgraph 5Y["JobPanel"]
+5Z["index.js"]
+end
+subgraph 60["JobsList"]
+61["index.js"]
+end
+subgraph 62["Pagination"]
+63["index.js"]
+end
+subgraph 64["JobsSection"]
+65["index.js"]
+end
+66["index.js"]
+end
+67["index.js"]
+end
+subgraph 68["contact"]
+subgraph 69["actions"]
+6A["sendEmail.js"]
+end
+subgraph 6C["components"]
+subgraph 6D["ConsultationForm"]
+6E["index.js"]
+end
+subgraph 6F["ContactErrorBoundary"]
+6G["index.js"]
+end
+subgraph 6H["ContactHero"]
+6I["index.js"]
+end
+6J["index.js"]
+end
+6K["index.js"]
+end
+subgraph 6L["home"]
+subgraph 6M["components"]
+subgraph 6N["AwardsSection"]
+6O["index.js"]
+end
+subgraph 6Q["HeroSection"]
+6R["index.js"]
+end
+subgraph 6S["VideoPlayer"]
+6T["index.js"]
+end
+subgraph 6U["MapSection"]
+6V["index.js"]
+end
+subgraph 6W["StatCard"]
+6X["index.js"]
+end
+subgraph 6Z["StatsSection"]
+70["index.js"]
+end
+subgraph 71["TestimonialsSection"]
+72["index.js"]
+end
+73["index.js"]
+end
+74["index.js"]
+end
+subgraph 75["legal"]
+76["index.js"]
+end
+subgraph 77["service"]
+subgraph 78["components"]
+subgraph 79["ApproachSection"]
+7A["index.js"]
+end
+subgraph 7B["CtaSection"]
+7C["index.js"]
+end
+subgraph 7D["ErrorView"]
+7E["index.js"]
+end
+subgraph 7F["FaqSection"]
+7G["index.js"]
+end
+subgraph 7H["FeaturesSection"]
+7I["index.js"]
+end
+subgraph 7J["OverviewSection"]
+7K["index.js"]
+end
+subgraph 7L["ServiceHero"]
+7M["index.js"]
+end
+subgraph 7N["WhyChooseUsSection"]
+7O["index.js"]
+end
+7P["index.js"]
+end
+7Q["index.js"]
+end
+subgraph 7R["services"]
+subgraph 7S["components"]
+subgraph 7T["ServicesHero"]
+7U["index.js"]
+end
+subgraph 7V["ServicesSection"]
+7W["index.js"]
+end
+7X["index.js"]
+end
+7Y["index.js"]
+end
+end
+3Q["routes.js"]
+subgraph 4F["services"]
+4G["rateLimit.server.js"]
+56["submission.server.js"]
+59["http.server.js"]
+end
+subgraph 7Z["types"]
+80["index.js"]
+end
+end
+end
+end
+end
+end
+end
+end
+end
+subgraph 22["assets"]
+23["icon.svg"]
+end
+end
+end
+subgraph C["."]
+D["logo-ar.svg"]
+E["logo-en.svg"]
+38["ar.json"]
+39["en.json"]
+3G["icons.json"]
+3K["app.css"]
+end
+subgraph H["drizzle-orm"]
+P["better-sqlite3"]
+T["sqlite-core"]
+end
+J["zod"]
+O["better-sqlite3"]
+Q["path"]
+subgraph Y["react"]
+Z["jsx-runtime"]
+end
+subgraph 13["@iconify"]
+14["react"]
+end
+17["react-i18next"]
+1C["react-redux"]
+1F["react-router"]
+subgraph 1J["@reduxjs"]
+1K["toolkit"]
+end
+1N["react-aria-components"]
+28["react-google-recaptcha-v3"]
+2H["react-hook-form"]
+subgraph 2I["react-phone-number-input"]
+3L["style.css"]
+end
+2Q["crypto"]
+subgraph 2S["@react-router"]
+2T["node"]
+subgraph 3R["dev"]
+3S["routes"]
+end
+end
+2U["isbot"]
+subgraph 2V["react-dom"]
+2W["server"]
+end
+2X["stream"]
+33["sonner"]
+3A["i18next"]
+subgraph 3C["@formatjs"]
+3D["intl-localematcher"]
+end
+3E["negotiator"]
+41["embla-carousel-autoplay"]
+42["embla-carousel-react"]
+subgraph 57["@getbrevo"]
+58["brevo"]
+end
+subgraph 5I["@hookform"]
+subgraph 5J["resolvers"]
+5K["zod"]
+end
+end
+6P["embla-carousel-auto-scroll"]
+6Y["react-intersection-observer"]
+B-->D
+B-->E
+G-->I
+G-->N
+G-->S
+G-->H
+I-->L
+I-->J
+L-->J
+N-->R
+N-->S
+N-->O
+N-->P
+N-->Q
+S-->H
+S-->T
+X-->10
+X-->Z
+12-->14
+12-->Z
+16-->14
+16-->17
+16-->Z
+19-->14
+19-->Y
+19-->17
+19-->Z
+1B-->I
+1B-->1E
+1B-->14
+1B-->17
+1B-->1C
+1B-->Z
+1E-->I
+1E-->1I
+1E-->Y
+1E-->1C
+1E-->1F
+1E-->Z
+1I-->1K
+1M-->B
+1M-->I
+1M-->1P
+1M-->1E
+1M-->14
+1M-->Y
+1M-->1N
+1M-->17
+1M-->1C
+1M-->1F
+1M-->Z
+1P-->I
+1P-->1R
+1P-->1S
+1P-->1I
+1P-->1T
+1P-->14
+1P-->Y
+1P-->1N
+1P-->17
+1P-->1C
+1P-->1F
+1P-->Z
+1S-->I
+1S-->1K
+1V-->I
+1V-->1X
+1V-->1I
+1V-->Y
+1V-->1C
+1V-->1F
+1V-->Z
+1X-->Y
+1Z-->I
+1Z-->1R
+1Z-->1S
+1Z-->1T
+1Z-->Y
+1Z-->17
+1Z-->1C
+1Z-->1F
+1Z-->Z
+21-->23
+21-->I
+21-->Y
+21-->Z
+25-->Y
+25-->Z
+27-->28
+27-->Z
+2A-->14
+2A-->17
+2A-->1F
+2A-->Z
+2C-->I
+2C-->14
+2C-->Y
+2C-->17
+2C-->Z
+2D-->I
+2D-->2C
+2D-->14
+2D-->Y
+2D-->1N
+2D-->17
+2D-->Z
+2F-->Y
+2F-->Z
+2G-->2F
+2G-->2H
+2G-->2I
+2G-->Z
+2J-->Y
+2J-->Z
+2K-->2F
+2K-->2G
+2K-->2J
+2L-->X
+2L-->12
+2L-->16
+2L-->19
+2L-->1B
+2L-->1M
+2L-->1V
+2L-->1Z
+2L-->21
+2L-->1E
+2L-->25
+2L-->27
+2L-->2A
+2L-->2D
+2M-->G
+2N-->1F
+2P-->2O
+2P-->2Q
+2R-->2P
+2R-->2T
+2R-->2U
+2R-->2W
+2R-->1F
+2R-->Z
+2R-->2X
+2Z-->Y
+30-->Y
+31-->Y
+31-->1F
+32-->14
+32-->Y
+32-->Z
+32-->33
+34-->1T
+34-->Y
+35-->Y
+36-->Y
+37-->I
+37-->38
+37-->39
+37-->3A
+37-->17
+3B-->I
+3B-->2N
+3B-->38
+3B-->39
+3B-->3D
+3B-->3A
+3B-->3E
+3F-->3G
+3F-->14
+3I-->2L
+3I-->Y
+3I-->1C
+3I-->1F
+3I-->Z
+3J-->3K
+3J-->2L
+3J-->I
+3J-->2N
+3J-->2O
+3J-->2P
+3J-->37
+3J-->3B
+3J-->3F
+3J-->3O
+3J-->3P
+3J-->14
+3J-->Y
+3J-->1N
+3J-->17
+3J-->3L
+3J-->1C
+3J-->1F
+3J-->Z
+3O-->14
+3O-->Y
+3O-->1N
+3O-->17
+3O-->1F
+3O-->Z
+3P-->1S
+3P-->1I
+3P-->1K
+3Q-->3S
+3W-->Y
+3W-->17
+3W-->Z
+3Y-->14
+3Y-->17
+3Y-->Z
+40-->2Z
+40-->30
+40-->14
+40-->41
+40-->42
+40-->Y
+40-->17
+40-->1F
+40-->Z
+43-->3W
+43-->3Y
+43-->40
+44-->2M
+44-->3B
+44-->45
+44-->43
+44-->1F
+44-->Z
+49-->2L
+49-->4A
+49-->4C
+49-->14
+49-->Z
+4D-->10
+4D-->1F
+4E-->2L
+4E-->2M
+4E-->2N
+4E-->N
+4E-->3B
+4E-->4G
+4E-->4H
+4E-->45
+4E-->4I
+4E-->4L
+4E-->49
+4E-->4D
+4E-->14
+4E-->Y
+4E-->17
+4E-->1C
+4E-->1F
+4E-->Z
+4H-->10
+4I-->J
+4L-->10
+4O-->2L
+4O-->4L
+4O-->1C
+4O-->Z
+4Q-->4O
+4Q-->4S
+4Q-->17
+4Q-->1F
+4Q-->Z
+4S-->Z
+4U-->2L
+4U-->17
+4U-->1F
+4U-->Z
+4W-->17
+4W-->Z
+4Y-->4Z
+4Y-->1C
+4Y-->1F
+4Y-->Z
+50-->4Q
+50-->4W
+50-->4Y
+51-->I
+51-->2M
+51-->3B
+51-->45
+51-->52
+51-->50
+51-->4U
+51-->1F
+51-->Z
+55-->I
+55-->4G
+55-->56
+55-->5A
+55-->L
+55-->5B
+55-->5D
+55-->1F
+55-->J
+56-->59
+56-->58
+56-->1F
+56-->J
+5B-->2I
+5B-->J
+5D-->I
+5D-->5E
+5H-->2K
+5H-->I
+5H-->31
+5H-->32
+5H-->34
+5H-->35
+5H-->36
+5H-->5D
+5H-->5K
+5H-->14
+5H-->Y
+5H-->28
+5H-->2H
+5H-->1F
+5H-->Z
+5H-->33
+5M-->2L
+5M-->1F
+5M-->Z
+5O-->14
+5O-->17
+5O-->1F
+5O-->Z
+5Q-->17
+5Q-->Z
+5S-->Z
+5U-->2L
+5U-->5H
+5U-->5W
+5U-->14
+5U-->Y
+5U-->17
+5U-->Z
+5U-->33
+5W-->I
+5W-->5X
+5W-->5S
+5W-->14
+5W-->Z
+5Z-->I
+5Z-->5X
+5Z-->14
+5Z-->17
+5Z-->1C
+5Z-->Z
+61-->5Q
+61-->5Z
+61-->63
+61-->17
+61-->1F
+61-->Z
+63-->14
+63-->1F
+63-->Z
+65-->5U
+65-->61
+65-->Y
+65-->Z
+66-->5O
+66-->65
+67-->I
+67-->2M
+67-->3B
+67-->45
+67-->52
+67-->55
+67-->66
+67-->5M
+67-->1F
+67-->Z
+6A-->I
+6A-->2M
+6A-->4G
+6A-->56
+6A-->5A
+6A-->6B
+6A-->L
+6A-->5B
+6A-->1F
+6E-->2K
+6E-->I
+6E-->31
+6E-->32
+6E-->34
+6E-->35
+6E-->36
+6E-->5K
+6E-->14
+6E-->Y
+6E-->28
+6E-->2H
+6E-->17
+6E-->1F
+6E-->Z
+6E-->33
+6G-->2L
+6G-->Z
+6I-->I
+6I-->14
+6I-->Y
+6I-->17
+6I-->Z
+6J-->6E
+6J-->6I
+6K-->2L
+6K-->2M
+6K-->3B
+6K-->45
+6K-->6A
+6K-->6J
+6K-->6G
+6K-->1F
+6K-->Z
+6O-->2L
+6O-->1T
+6O-->6P
+6O-->42
+6O-->Y
+6O-->17
+6O-->1F
+6O-->Z
+6R-->6T
+6R-->14
+6R-->Y
+6R-->1N
+6R-->17
+6R-->1F
+6R-->Z
+6T-->1T
+6T-->14
+6T-->Y
+6T-->17
+6T-->Z
+6V-->I
+6V-->14
+6V-->Y
+6V-->17
+6V-->Z
+6X-->14
+6X-->Y
+6X-->6Y
+6X-->Z
+70-->2L
+70-->6X
+70-->17
+70-->1F
+70-->Z
+72-->2Z
+72-->30
+72-->14
+72-->41
+72-->42
+72-->17
+72-->1F
+72-->Z
+73-->6O
+73-->6R
+73-->6V
+73-->70
+73-->72
+74-->2M
+74-->3B
+74-->45
+74-->73
+74-->1F
+74-->Z
+76-->2L
+76-->2M
+76-->3B
+76-->4H
+76-->45
+76-->49
+76-->4D
+76-->Y
+76-->1C
+76-->1F
+76-->Z
+7A-->17
+7A-->1F
+7A-->Z
+7C-->14
+7C-->17
+7C-->1F
+7C-->Z
+7E-->14
+7E-->Z
+7G-->14
+7G-->Y
+7G-->17
+7G-->1F
+7G-->Z
+7I-->14
+7I-->17
+7I-->1F
+7I-->Z
+7K-->14
+7K-->17
+7K-->1F
+7K-->Z
+7M-->14
+7M-->17
+7M-->1F
+7M-->Z
+7O-->14
+7O-->17
+7O-->1F
+7O-->Z
+7P-->7A
+7P-->7C
+7P-->7E
+7P-->7G
+7P-->7I
+7P-->7K
+7P-->7M
+7P-->7O
+7Q-->2M
+7Q-->3B
+7Q-->45
+7Q-->7P
+7Q-->17
+7Q-->1F
+7Q-->Z
+7U-->17
+7U-->Z
+7W-->2L
+7W-->14
+7W-->17
+7W-->1F
+7W-->Z
+7X-->7U
+7X-->7W
+7Y-->2M
+7Y-->3B
+7Y-->45
+7Y-->7X
+7Y-->1F
+7Y-->Z

@@ -1,0 +1,12 @@
+flowchart TD
+    S0["Loader: hooddb.getTeams(lang||'en') — table holds both locales per membe..."]
+    S1["Loader post-processes names: hyphens -> U+2011 non-breaking hyphen (prev..."]
+    S2["Renders AboutHero, TeamSection, IdentitySection"]
+    S3["TeamSection: embla carousel (useEmblaWheel 'prefer-x', useEmblaAutoplayR..."]
+    S4["TeamSection categorizes members by JOB_TYPES mapping for tab filtering"]
+    S0 --> S1
+    S1 --> S2
+    S2 --> S3
+    S3 --> S4
+    S4 --> END(["done"])
+    S4 -. edge .-> B0["DB error -> teamError flag returned; TeamSection renders error/empty sta..."]

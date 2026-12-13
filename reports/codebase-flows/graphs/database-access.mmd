@@ -1,0 +1,24 @@
+flowchart TD
+    S0["Module load: openDatabase(DATABASE_PATH ?? app/databases/hoodbinadel) tr..."]
+    S1["Unwritable path -> warn + readonly reopen (dbWritable=false); DATABASE_R..."]
+    S2["user_version pragma must equal EXPECTED_DATABASE_VERSION (1) or module t..."]
+    S3["drizzle(sqlite, {schema}) exposes db; schema.ts defines 8 tables + artic..."]
+    S4["Cached lists (stats/awards/testimonials/teams/services): cache hit retur..."]
+    S5["Uncached paths: getService/getArticle (slug+lang, article joins author),..."]
+    S6["Paged paths: getArticlesPage/getCareersPage use getPaged() — count+page ..."]
+    S7["Adjacent articles: findAdjacentArticle orders by (createdAt,id) total or..."]
+    S8["incrementArticleViews: atomic SQL views=views+1 ... RETURNING; SQLITE_BU..."]
+    S9["Every method returns [value, errorFlag] tuple; loaders decide 500 vs emp..."]
+    S0 --> S1
+    S1 --> S2
+    S2 --> S3
+    S3 --> S4
+    S4 --> S5
+    S5 --> S6
+    S6 --> S7
+    S7 --> S8
+    S8 --> S9
+    S9 --> END(["done"])
+    S9 -. edge .-> B0["DB error in cachedList loader -> error=true, returns [] (UI shows DataEr..."]
+    S9 -. edge .-> B1["Busy beyond retries -> [null,true], article page keeps stored count"]
+    S9 -. edge .-> B2["Version mismatch -> server fails to start (fail-fast by design)"]

@@ -1,0 +1,12 @@
+flowchart TD
+    S0["makeStore(): configureStore({reducer:{language, loading}}) — fresh insta..."]
+    S1["language slice: {locale} initial 'en'; setLanguage replaces locale (disp..."]
+    S2["loading slice reducers (owned by loading-navigation flow): isLoading (ge..."]
+    S3["Selectors: useSelector(state.language.locale) in Header/Footer/article/l..."]
+    S4["RootState type derived from the module-level `store` singleton's getStat..."]
+    S0 --> S1
+    S1 --> S2
+    S2 --> S3
+    S3 --> S4
+    S4 --> END(["done"])
+    S4 -. edge .-> B0["Two makeStore() instances (SSR request vs hydration) are distinct — Layo..."]

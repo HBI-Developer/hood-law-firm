@@ -1,0 +1,16 @@
+flowchart TD
+    S0["Loader: loadParsedArticle((lang,slug)=>hooddb.getArticle, lang, slug) — ..."]
+    S1["View counting: if tracking enabled and slug not in viewed cookie: rate-l..."]
+    S2["On successful increment only: addViewedArticle + Set-Cookie signed list ..."]
+    S3["Prev/next via getPrevArticle/getNextArticle (createdAt,id total order); ..."]
+    S4["Summary via getArticleSummary for meta description (150-char truncation)..."]
+    S5["Article renders ArticleHeader (ReadingProgressBar scroll listener rAF-th..."]
+    S0 --> S1
+    S1 --> S2
+    S2 --> S3
+    S3 --> S4
+    S4 --> S5
+    S5 --> END(["done"])
+    S5 -. edge .-> B0["Readonly DB (serverless bundle) -> no increment, no cookie, stored views..."]
+    S5 -. edge .-> B1["Rate-limited or already-viewed -> skip increment silently"]
+    S5 -. edge .-> B2["Malformed Tiptap JSON -> parseArticleContent null -> loader falls back t..."]

@@ -1,0 +1,20 @@
+flowchart TD
+    S0["NavLink click (primary button, no modifiers): preventDefault; if already..."]
+    S1["LanguageSwitcher uses the same markPendingNavigation+timer pattern (see ..."]
+    S2["ImagesLoadMonitor: navigation.state==='loading' -> dispatch isLoading() ..."]
+    S3["Hide: when !loading? no — when loading && !pendingNavigation && nav idle..."]
+    S4["useImagesTracker: MutationObserver re-scan (childList/subtree/src attr),..."]
+    S5["Hard cap: 8s interval backstop dispatches isLoaded() regardless of bookk..."]
+    S6["LoadingScreen: first paint instant visible; later cycles mount transpare..."]
+    S7["MainLayout effect toggles html.is-scroll-locked while loading (dialogs m..."]
+    S0 --> S1
+    S1 --> S2
+    S2 --> S3
+    S3 --> S4
+    S4 --> S5
+    S5 --> S6
+    S6 --> S7
+    S7 --> END(["done"])
+    S7 -. edge .-> B0["Navigation superseded (generation changed) -> pending timer no-ops"]
+    S7 -. edge .-> B1["Navigation finishes with no pathname change (failed/superseded) -> navig..."]
+    S7 -. edge .-> B2["Stalled CDN image -> 3s forceSettle in tracker"]

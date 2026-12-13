@@ -1,0 +1,8 @@
+flowchart TD
+    S0["Loader: hooddb.getServices(lang) (cached list) -> {services, servicesErr..."]
+    S1["Renders ServicesHero + ServicesSection"]
+    S2["ServicesSection reads loader data: error -> DataErrorState(retry), empty..."]
+    S0 --> S1
+    S1 --> S2
+    S2 --> END(["done"])
+    S2 -. edge .-> B0["DB error/empty -> same Data*State pattern as home sections"]

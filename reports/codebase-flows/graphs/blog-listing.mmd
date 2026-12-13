@@ -1,0 +1,17 @@
+flowchart TD
+    S0["parsePageParam(params.page): digits-only, safe integer >=1, else null ->..."]
+    S1["getLang + getFixedT resolve locale; hooddb.getArticlesPage(locale, page,..."]
+    S2["pageError -> throw 500 data (blog has ErrorBoundary export); page > tota..."]
+    S3["Loader returns {articles, totalPages, currentPage, metaTags}; components..."]
+    S4["ArticleList: navigation loading state -> 6 SkeletonCards; else ArticleCa..."]
+    S5["Summaries: getArticleSummary(parsedDoc) joins first 3 non-empty paragrap..."]
+    S6["BlogPagination: getPaginationRange(current,total) builds [1, ..., cur-1,..."]
+    S0 --> S1
+    S1 --> S2
+    S2 --> S3
+    S3 --> S4
+    S4 --> S5
+    S5 --> S6
+    S6 --> END(["done"])
+    S6 -. edge .-> B0["Invalid page param ('0','abc','1.5',huge) -> redirect to /blog (page 1)"]
+    S6 -. edge .-> B1["Empty DB -> totalPages=max(1,0)=1, ArticleList empty state (DataEmptySta..."]

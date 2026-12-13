@@ -1,0 +1,11 @@
+flowchart TD
+    S0["useEmblaWheel(api, mode): wheel listener on embla root node (passive:fal..."]
+    S1["prefer-x: delta = deltaX || deltaY; horizontal-only: ignore unless |delt..."]
+    S2["useEmblaAutoplayReset(api): on 'select' and 'reInit' -> plugins().autopl..."]
+    S3["Consumers: TestimonialsSection (horizontal-only), TeamSection (prefer-x)..."]
+    S0 --> S1
+    S1 --> S2
+    S2 --> S3
+    S3 --> END(["done"])
+    S3 -. edge .-> B0["api undefined (not yet initialized) -> effect no-ops until api arrives"]
+    S3 -. edge .-> B1["Autoplay plugin absent -> optional chain no-op"]

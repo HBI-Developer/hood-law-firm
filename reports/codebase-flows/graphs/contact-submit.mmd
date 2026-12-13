@@ -1,0 +1,17 @@
+flowchart TD
+    S0["Client: RHF+zod (CHECK_CONTACT_FIELDS_SCHEMA), useFormDraft('contact-for..."]
+    S1["onSubmit: navigator.onLine check, executeRecaptcha('contact_form'), Form..."]
+    S2["Action: payload>6MB->413; rate limit contact:<ip> 10/min->429; schema ex..."]
+    S3["verifyRecaptchaDetailed(token,'contact_form') -> 403/503 mapping"]
+    S4["Direction: resolveDirection(message) (first strong char: RTL script rang..."]
+    S5["Email HTML (dir-aware, escapeHtml everywhere, timestamp localized) -> se..."]
+    S6["Client feedback: useFormSubmitFeedback maps success (reset+clearDraft+su..."]
+    S0 --> S1
+    S1 --> S2
+    S2 --> S3
+    S3 --> S4
+    S4 --> S5
+    S5 --> S6
+    S6 --> END(["done"])
+    S6 -. edge .-> B0["Service lookup fails/unknown slug -> DEFAULT_SERVICE label, email still ..."]
+    S6 -. edge .-> B1["Offline at submit -> toast, no fetcher call; submit button disabled via ..."]

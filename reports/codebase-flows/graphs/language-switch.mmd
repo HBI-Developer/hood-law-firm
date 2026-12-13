@@ -1,0 +1,18 @@
+flowchart TD
+    S0["User presses switcher: newLang = opposite of current :lang param"]
+    S1["Mobile drawer close() fires first so its exit animation finishes before ..."]
+    S2["markPendingNavigation() shows loading overlay immediately (loading slice..."]
+    S3["After ANIMATION_DURATION (300ms): dispatch setLanguage, changeLanguageSe..."]
+    S4["changeLanguageSequenced guards races: only the latest request's language..."]
+    S5["Server answers the new URL; root loader resolves new locale and re-cooki..."]
+    S6["LanguageManager effect re-syncs Redux/i18n/localStorage/document dir+lan..."]
+    S0 --> S1
+    S1 --> S2
+    S2 --> S3
+    S3 --> S4
+    S4 --> S5
+    S5 --> S6
+    S6 --> END(["done"])
+    S6 -. edge .-> B0["Rapid double-toggle -> switchTimer cleared, only last timer fires"]
+    S6 -. edge .-> B1["i18n.language already equals target -> changeLanguageSequenced returns e..."]
+    S6 -. edge .-> B2["Component unmounts before timer -> cleanup clears pending timer"]

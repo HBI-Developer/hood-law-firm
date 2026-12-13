@@ -1,0 +1,13 @@
+flowchart TD
+    S0["CRITICAL_CSS string (layered preflight-equivalent resets + overlay geome..."]
+    S1["CSP allows it via sha256 hash (see csp-security-headers; computed in csp..."]
+    S2["In production, CSS_REVEAL_SCRIPT runs after stylesheet links: adds html...."]
+    S3["Script counts linked stylesheets; each load/error decrements; at zero (o..."]
+    S4["No stylesheet links (dev injection) -> reveals immediately; no-JS client..."]
+    S0 --> S1
+    S1 --> S2
+    S2 --> S3
+    S3 --> S4
+    S4 --> END(["done"])
+    S4 -. edge .-> B0["Slow CSS -> 3s failsafe reveals anyway (unstyled flash instead of blank ..."]
+    S4 -. edge .-> B1["CSS error event -> treated as done for that link"]

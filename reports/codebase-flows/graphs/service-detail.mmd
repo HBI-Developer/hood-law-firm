@@ -1,0 +1,13 @@
+flowchart TD
+    S0["Loader: hooddb.getService(lang||'en', slug) -> [service, serviceError]"]
+    S1["Missing service AND no DB error -> throw data 404 (only route loader bes..."]
+    S2["JSON text columns parsed unguarded: features, process->processSteps, rea..."]
+    S3["Component: serviceError -> ErrorView with onRetry = window.location.relo..."]
+    S4["metaTags title: t('title', {title: label||'service'}); description: over..."]
+    S0 --> S1
+    S1 --> S2
+    S2 --> S3
+    S3 --> S4
+    S4 --> END(["done"])
+    S4 -. edge .-> B0["DB error (serviceError=true, service undefined) -> ErrorView (NOT 404) —..."]
+    S4 -. edge .-> B1["Malformed JSON column -> JSON.parse throws -> root ErrorBoundary 500 (se..."]

@@ -1,0 +1,13 @@
+flowchart TD
+    S0["fetchWithTimeout(url, {timeoutMs=5000, retries=0, retryDelayMs=250}): pe..."]
+    S1["Caller abort signal is forwarded into the attempt controller (and listen..."]
+    S2["Retry only transient failures: network throw, HTTP 429, HTTP >=500; back..."]
+    S3["Caller-aborted attempts are never retried (AbortError + signal.aborted -..."]
+    S4["withTimeout(promise, ms, label): Promise.race against a rejecting timer;..."]
+    S0 --> S1
+    S1 --> S2
+    S2 --> S3
+    S3 --> S4
+    S4 --> END(["done"])
+    S4 -. edge .-> B0["Retries exhausted -> last response returned (5xx) or error rethrown (net..."]
+    S4 -. edge .-> B1["Timeout -> AbortError propagates; timer cleared in finally either way"]

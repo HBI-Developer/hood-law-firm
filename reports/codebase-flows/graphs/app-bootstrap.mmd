@@ -1,0 +1,21 @@
+flowchart TD
+    S0["HTTP request reaches handleRequest in entry.server.tsx (HEAD short-circu..."]
+    S1["Root loader runs first: getLang resolves locale, CSP nonce+style hash cr..."]
+    S2["Layout builds a fresh i18n instance (createI18nInstance) and a fresh Red..."]
+    S3["LanguageManager wraps the tree: syncs Redux, i18next, localStorage, <htm..."]
+    S4["app/icons.ts side-effect registers bundled icon collections (no api.icon..."]
+    S5["MainLayout renders ImagesLoadMonitor > Header, Outlet, Footer, WhatsAppW..."]
+    S6["renderToPipeableStream streams the shell (onShellReady) or waits for all..."]
+    S7["404 from route '*' uses routes/not-found; uncaught errors bubble to root..."]
+    S0 --> S1
+    S1 --> S2
+    S2 --> S3
+    S3 --> S4
+    S4 --> S5
+    S5 --> S6
+    S6 --> S7
+    S7 --> END(["done"])
+    S7 -. edge .-> B0["HEAD request -> empty body, headers only"]
+    S7 -. edge .-> B1["Bot user-agent or SPA mode -> onAllReady instead of onShellReady"]
+    S7 -. edge .-> B2["SSR stream exceeds streamTimeout+1000ms -> abort; pre-shell rejects, pos..."]
+    S7 -. edge .-> B3["render error after shell sent -> responseStatusCode forced to 500, error..."]

@@ -1,0 +1,17 @@
+flowchart TD
+    S0["Shared field rules normalize FIRST (NFC, strip zero-width/BOM invisibles..."]
+    S1["hasDisallowedChars rejects bidi controls and Cf/Cc format/control chars ..."]
+    S2["nameField: 2..256 chars + must contain a letter; emailField: <=254 + zod..."]
+    S3["phoneField (client): format-only E.164 regex ^\+[1-9]\d{6,14}$ — libphon..."]
+    S4["Server actions extend schemas: phone -> strictPhoneField (isValidPhoneNu..."]
+    S5["Resume schema refine: File instance, <=5MB (MAXIMUM_PDF_RESUME_SIZE), MI..."]
+    S6["validationFailure() flattens ZodError to per-field code arrays -> 400 {s..."]
+    S0 --> S1
+    S1 --> S2
+    S2 --> S3
+    S3 --> S4
+    S4 --> S5
+    S5 --> S6
+    S6 --> END(["done"])
+    S6 -. edge .-> B0["Invalid input -> field codes map client-side to translated messages (err..."]
+    S6 -. edge .-> B1["Client phone passes format but fails libphonenumber -> server 400 invali..."]

@@ -1,0 +1,17 @@
+flowchart TD
+    S0["useFormDraft: mount-restore sessionStorage draft (JSON, corrupt -> ignor..."]
+    S1["useSubmitGuard: synchronous ref latch begin()/cancel() + state mirror fo..."]
+    S2["useFormSubmitFeedback: dedupes by response object identity (seenResponse..."]
+    S3["useOnline: useSyncExternalStore over online/offline events; server snaps..."]
+    S4["useGetUserCountry: sessionStorage cache 24h TTL else fetch ipapi.co/json..."]
+    S5["FormField: useId-generated label/control/error wiring (aria-describedby,..."]
+    S6["RecaptchaManager: GoogleReCaptchaProvider with VITE_SITE_API (wraps cont..."]
+    S0 --> S1
+    S1 --> S2
+    S2 --> S3
+    S3 --> S4
+    S4 --> S5
+    S5 --> S6
+    S6 --> END(["done"])
+    S6 -. edge .-> B0["Storage full/corrupt (draft + country cache) -> best-effort try/catch, f..."]
+    S6 -. edge .-> B1["Country fetch fails -> 'SD' default retained, warning logged"]

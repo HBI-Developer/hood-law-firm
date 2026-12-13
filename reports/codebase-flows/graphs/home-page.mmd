@@ -1,0 +1,17 @@
+flowchart TD
+    S0["Loader (parallel-ish sequential awaits): hooddb.getStats(lang), getAward..."]
+    S1["metaTags hand-built {title: t('home'), description: t('description')} (n..."]
+    S2["Home renders HeroSection, StatsSection, AwardsSection, TestimonialsSecti..."]
+    S3["StatsSection reads loader data; error -> DataErrorState (+retry reload),..."]
+    S4["AwardsSection: embla AutoScroll marquee; preloadDimensions() measures im..."]
+    S5["TestimonialsSection: embla Autoplay carousel + useEmblaWheel('horizontal..."]
+    S6["HeroSection hosts VideoPlayer (safePlay/pause toggle via utils/promises)..."]
+    S0 --> S1
+    S1 --> S2
+    S2 --> S3
+    S3 --> S4
+    S4 --> S5
+    S5 --> S6
+    S6 --> END(["done"])
+    S6 -. edge .-> B0["Section DB error -> per-section DataErrorState with retry (window.locati..."]
+    S6 -. edge .-> B1["Empty collections -> DataEmptyState messages, no crash"]

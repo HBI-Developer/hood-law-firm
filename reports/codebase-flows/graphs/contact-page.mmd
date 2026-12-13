@@ -1,0 +1,8 @@
+flowchart TD
+    S0["Loader: hooddb.getServices(lang) (cached) -> {services, servicesError, m..."]
+    S1["Renders RecaptchaManager (GoogleReCaptchaProvider, VITE_SITE_API key) wr..."]
+    S2["ConsultationForm reads services from loader data for the subject <select..."]
+    S0 --> S1
+    S1 --> S2
+    S2 --> END(["done"])
+    S2 -. edge .-> B0["Services DB error -> form still submittable with fallback subject option..."]

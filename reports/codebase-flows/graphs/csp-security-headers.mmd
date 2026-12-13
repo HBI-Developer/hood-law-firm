@@ -1,0 +1,17 @@
+flowchart TD
+    S0["Root loader creates nonce (randomBytes 16, base64) and attaches x-csp-no..."]
+    S1["headers() reads them back via loaderHeaders and builds the policy with b..."]
+    S2["Production: script-src 'self' + nonce + 'strict-dynamic' + google recapt..."]
+    S3["No nonce (error-boundary path): falls back to 'unsafe-inline' WITHOUT 's..."]
+    S4["Static headers merge: X-Content-Type-Options nosniff, X-Frame-Options DE..."]
+    S5["entry.server retrieves x-csp-nonce, deletes it from response headers bef..."]
+    S6["Dev builds use DEV_POLICY (unsafe-inline/unsafe-eval) because Vite injec..."]
+    S0 --> S1
+    S1 --> S2
+    S2 --> S3
+    S3 --> S4
+    S4 --> S5
+    S5 --> S6
+    S6 --> END(["done"])
+    S6 -. edge .-> B0["Missing style hash -> style-src-elem falls back to 'unsafe-inline'"]
+    S6 -. edge .-> B1["Library upgrade changes injected <style> content -> its sha256 hash must..."]

@@ -1,0 +1,18 @@
+flowchart TD
+    S0["getLang(request, url) collects candidates in order: URL path segment [1]..."]
+    S1["First candidate present in SUPPORTED_LANGUAGES (ar/en) wins; unsupported..."]
+    S2["Fallback: Negotiator parses Accept-Language, @formatjs/intl-localematche..."]
+    S3["Ultimate fallback: DEFAULT_LANGUAGE ('en')"]
+    S4["getFixedT caches one i18n instance per locale (Map<Locale, Promise<TFunc..."]
+    S5["Failed init evicts itself from the cache so later requests retry instead..."]
+    S6["Root loader compares cookie value with resolved locale and Set-Cookie's ..."]
+    S0 --> S1
+    S1 --> S2
+    S2 --> S3
+    S3 --> S4
+    S4 --> S5
+    S5 --> S6
+    S6 --> END(["done"])
+    S6 -. edge .-> B0["No candidate + no Accept-Language -> 'en'"]
+    S6 -. edge .-> B1["Accept-Language with no supported match -> matcher returns default 'en'"]
+    S6 -. edge .-> B2["Cookie parse failure -> treated as absent (candidate skipped)"]

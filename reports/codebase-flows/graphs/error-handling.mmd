@@ -1,0 +1,13 @@
+flowchart TD
+    S0["Unmatched URL -> '*' route renders NotFound directly (inside MainLayout?..."]
+    S1["Thrown loader data (404/500 from article/legal/service/blog/careers load..."]
+    S2["Root ErrorBoundary: isRouteErrorResponse 404 -> <NotFound/>; other statu..."]
+    S3["RouteErrorBoundary (shared): localized error card + retry (revalidator.r..."]
+    S4["Inline data states (not boundaries): DataErrorState with onRetry+loading..."]
+    S0 --> S1
+    S1 --> S2
+    S2 --> S3
+    S3 --> S4
+    S4 --> END(["done"])
+    S4 -. edge .-> B0["404 route-error anywhere -> NotFound component (not root generic page)"]
+    S4 -. edge .-> B1["DEV errors show stack <pre>; production shows statusText only"]

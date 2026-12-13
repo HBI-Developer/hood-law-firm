@@ -1,0 +1,15 @@
+flowchart TD
+    S0["Loader mirrors blog: parsePageParam -> null redirect; getCareersPage(loc..."]
+    S1["pageError -> throw 500 (route ErrorBoundary export); page>totalPages -> ..."]
+    S2["Renders CareersHero (shows localized opportunity count via getOpportunit..."]
+    S3["JobsSection holds selectedJob state: JobsList(onApply=setSelectedJob) + ..."]
+    S4["JobDetailsDialog: react-aria Dialog focus trap/restore; shows JobDetails..."]
+    S5["Pagination component (careers-local) renders page links from loader tota..."]
+    S0 --> S1
+    S1 --> S2
+    S2 --> S3
+    S3 --> S4
+    S4 --> S5
+    S5 --> END(["done"])
+    S5 -. edge .-> B0["No jobs -> EmptyState component in list"]
+    S5 -. edge .-> B1["Dialog close -> selectedJob null, form state (incl. draft) — draft persi..."]

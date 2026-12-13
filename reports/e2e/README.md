@@ -96,7 +96,7 @@ New specs in `tests/mobile/`: orientation rotation, touch-target audit, landscap
 
 ### WebKit setup note
 
-WebKit 27.2 was installed with `pnpm exec playwright install webkit`. The host is Bazzite (not officially supported) and lacked `libicu74`, `libjxl 0.8`, `libjpeg.so.8` (LIBJPEG_8.0), and `libbacktrace.so.0`; sudo was unavailable, so the libraries were downloaded via `dnf download`/Ubuntu package and copied into `~/.cache/ms-playwright/webkit-2388/minibrowser-wpe/lib`. This is environment-local and must be repeated on a fresh machine; on a standard host `sudo pnpm exec playwright install-deps webkit` is sufficient.
+WebKit 27.2 was installed with `pnpm exec playwright install webkit`. The host runs an unsupported Linux distribution and lacked `libicu74`, `libjxl 0.8`, `libjpeg.so.8` (LIBJPEG_8.0), and `libbacktrace.so.0`; sudo was unavailable, so the libraries were downloaded via `dnf download`/Ubuntu package and copied into `cache/ms-playwright/webkit-2388/minibrowser-wpe/lib`. This is environment-local and must be repeated on a fresh machine; on a standard host `sudo pnpm exec playwright install-deps webkit` is sufficient.
 
 ## 5. OWASP ZAP security scan
 
@@ -141,7 +141,7 @@ Full inventory: `reports/e2e/security/alerts.json` and `zap-report.html`.
 2. **Best-practices 77** on three URLs: third-party cookies and DevTools inspector issues reported by Lighthouse — largely supply-chain/browser-level, excluded from app remediation.
 3. **Unused JavaScript / cache insights** remain warnings in Lighthouse; route chunking improved but the app intentionally ships client-side interactivity.
 4. **3G remains slow** (home ~7 s Fast 3G, ~22 s Slow 3G CPU 1×) because of real external imagery/video; further gains require asset/localization strategy changes outside this scope.
-5. **Supply chain** (unchanged): empty Brevo/reCAPTCHA keys, external fonts/maps/icons/geolocation/CDN assets, and WebKit needs host libraries absent on this Bazzite host (user-space copies used; see §8).
+5. **Supply chain** (unchanged): empty Brevo/reCAPTCHA keys, external fonts/maps/icons/geolocation/CDN assets, and WebKit needs host libraries absent on this host (user-space copies used; see §8).
 
 ## 7. Artifacts
 

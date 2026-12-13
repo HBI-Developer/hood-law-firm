@@ -1,0 +1,15 @@
+flowchart TD
+    S0["localeCookie: httpOnly, SameSite=lax, Secure in production, 1y maxAge, p..."]
+    S1["viewedArticlesCookie: signed with VIEWED_COOKIE_SECRET when set; product..."]
+    S2["Dev fallback secret 'hood-law-dev-viewed-articles' keeps local behavior"]
+    S3["Article loader: parse signed cookie, normalizeViewedArticles (zod string..."]
+    S4["If slug not in list and rate limit allows and dbWritable: incrementArtic..."]
+    S5["Cookie maxAge 24h bounds tracking memory/convergence window"]
+    S0 --> S1
+    S1 --> S2
+    S2 --> S3
+    S3 --> S4
+    S4 --> S5
+    S5 --> END(["done"])
+    S5 -. edge .-> B0["Tracking disabled (unsigned in prod) -> viewedArticlesTrackingEnabled=fa..."]
+    S5 -. edge .-> B1["Non-array cookie payload -> normalize returns [] (treat as first view)"]

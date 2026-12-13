@@ -1,0 +1,19 @@
+flowchart TD
+    S0["Client: RHF + zodResolver(CHECK_JOB_APPLICATION_SCHEMA); validateFile on..."]
+    S1["onSubmit: offline check -> toast; executeRecaptcha('job_application') to..."]
+    S2["useSubmitGuard.begin() latch blocks double-click during async reCAPTCHA ..."]
+    S3["Action: isPayloadTooLarge (Content-Length >6MB ->413) BEFORE body parse;..."]
+    S4["Schema: base job schema extended with strictPhoneField + trimmed job (1...."]
+    S5["Server re-validates resume File via validateFile (size + signature) -> 4..."]
+    S6["verifyRecaptchaDetailed(token,'job_application') -> recaptchaFailureResp..."]
+    S7["Email: Arabic RTL template, escapeHtml on all fields, cover letter parag..."]
+    S0 --> S1
+    S1 --> S2
+    S2 --> S3
+    S3 --> S4
+    S4 --> S5
+    S5 --> S6
+    S6 --> S7
+    S7 --> END(["done"])
+    S7 -. edge .-> B0["Oversize body/name-only PDF spoof -> rejected at schema/signature steps"]
+    S7 -. edge .-> B1["reCAPTCHA unavailable (503) vs bot (403) surfaced distinctly to client t..."]

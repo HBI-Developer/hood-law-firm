@@ -1,0 +1,15 @@
+flowchart TD
+    S0["consume(key, limit, windowMs, now): prune() first (only when >10k tracke..."]
+    S1["Per-key window: filter timestamps > now-windowMs; if count >= limit -> {..."]
+    S2["Otherwise push now -> {allowed:true, retryAfterSeconds:0}"]
+    S3["Keys: 'contact:<ip>', 'careers:<ip>' (10/min each), 'article-view:<ip>' ..."]
+    S4["getClientIp: x-forwarded-for first hop, else cf-connecting-ip, else x-re..."]
+    S5["Actions translate denial via rateLimitedResponse (429 + Retry-After head..."]
+    S0 --> S1
+    S1 --> S2
+    S2 --> S3
+    S3 --> S4
+    S4 --> S5
+    S5 --> END(["done"])
+    S5 -. edge .-> B0["All requests behind one proxy without x-forwarded-for -> shared 'unknown..."]
+    S5 -. edge .-> B1["Process restart -> all windows reset (in-memory state)"]
