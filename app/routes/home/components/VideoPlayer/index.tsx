@@ -2,6 +2,7 @@ import { Icon as Iconify } from "@iconify/react";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { preconnect } from "react-dom";
 import { useTranslation } from "react-i18next";
+import { focusableElements, trapTabKeyDown } from "~/utils/focusTrap";
 import { safePlay } from "~/utils/promises";
 import { formatVideoTime } from "~/utils/time";
 import { initialVideoStage, nextVideoStage, type VideoPlaybackStage } from "~/utils/videoFallback";
@@ -91,12 +92,7 @@ export default function VideoPlayer({
     previouslyFocused.current = document.activeElement as HTMLElement | null;
 
     const frame = requestAnimationFrame(() => panelRef.current?.focus()),
-      focusable = () =>
-        Array.from(
-          panelRef.current?.querySelectorAll<HTMLElement>(
-            'button:not([disabled]), [href], input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])',
-          ) ?? [],
-        ),
+      focusable = () => focusableElements(panelRef.current),
       onKeyDown = (event: KeyboardEvent) => {
         if (event.key === "Escape") {
           event.preventDefault();
@@ -105,17 +101,7 @@ export default function VideoPlayer({
         }
 
         if (event.key === "Tab") {
-          const items = focusable();
-          if (!items.length) return;
-          const first = items[0],
-            last = items[items.length - 1];
-          if (event.shiftKey && document.activeElement === first) {
-            event.preventDefault();
-            last.focus();
-          } else if (!event.shiftKey && document.activeElement === last) {
-            event.preventDefault();
-            first.focus();
-          }
+          trapTabKeyDown(event, focusable());
           return;
         }
 

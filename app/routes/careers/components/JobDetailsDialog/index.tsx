@@ -3,6 +3,7 @@ import { useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Toaster } from "sonner";
 import { RecaptchaManager } from "~/components";
+import { focusableElements, trapTabKeyDown } from "~/utils/focusTrap";
 import ApplicationFormView from "../ApplicationFormView";
 import JobDetailsView from "../JobDetailsView";
 
@@ -49,12 +50,7 @@ export default function JobDetailsDialog({ job, isOpen, onClose }: JobDetailsDia
     if (!isOpen) return;
     previouslyFocused.current = document.activeElement as HTMLElement | null;
 
-    const focusable = () =>
-      Array.from(
-        panelRef.current?.querySelectorAll<HTMLElement>(
-          'button:not([disabled]), [href], input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])',
-        ) ?? [],
-      );
+    const focusable = () => focusableElements(panelRef.current);
 
     const frame = requestAnimationFrame(() => focusable()[0]?.focus());
     const onKeyDown = (event: KeyboardEvent) => {
@@ -63,18 +59,7 @@ export default function JobDetailsDialog({ job, isOpen, onClose }: JobDetailsDia
         onCloseRef.current();
         return;
       }
-      if (event.key !== "Tab") return;
-      const items = focusable();
-      if (!items.length) return;
-      const first = items[0],
-        last = items[items.length - 1];
-      if (event.shiftKey && document.activeElement === first) {
-        event.preventDefault();
-        last.focus();
-      } else if (!event.shiftKey && document.activeElement === last) {
-        event.preventDefault();
-        first.focus();
-      }
+      trapTabKeyDown(event, focusable());
     };
 
     document.addEventListener("keydown", onKeyDown);
