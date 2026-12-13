@@ -16,10 +16,14 @@ import { getClientIp, submissionRateLimiter } from "~/services/rateLimit.server"
 import type { RootState } from "~/store";
 import calculateReadingTime from "~/utils/calculateReadingTime";
 import { createMeta, pageMetaTags } from "~/utils/meta";
+import { responsiveImageSources } from "~/utils/responsiveImage";
 import { addViewedArticle, normalizeViewedArticles } from "~/utils/viewedArticles";
 import getArticleSummary from "../blog/functions/getArticleSummary";
 import ArticleHeader from "./components/ArticleHeader";
 import loadParsedArticle from "./functions/loadParsedArticle";
+
+const ARTICLE_IMAGE_WIDTHS = [400, 800, 1200];
+const ARTICLE_IMAGE_SIZES = "(min-width: 1024px) 896px, 100vw";
 
 const ARTICLE_VIEW_RATE_LIMIT = 30,
   RATE_LIMIT_WINDOW_MS = 60_000;
@@ -109,6 +113,9 @@ export default function Article() {
     locale = useSelector((state: RootState) => state.language.locale),
     isAr = locale === "ar",
     articleContentRef = useRef<HTMLElement>(null),
+    imageSources = article.image
+      ? responsiveImageSources(article.image, ARTICLE_IMAGE_WIDTHS)
+      : null,
     formatDate = (timestamp: number) => {
       return new Date(timestamp).toLocaleDateString(isAr ? "ar-QA" : "en-US", {
         year: "numeric",
@@ -132,15 +139,31 @@ export default function Article() {
 
       {article.image && (
         <div className="max-w-4xl mx-auto px-6 mt-8">
-          <img
-            src={article.image}
-            width={1600}
-            height={900}
-            alt={article.title}
-            className="w-full h-auto rounded-lg shadow-md"
-            loading="lazy"
-            decoding="async"
-          />
+          <picture className="block">
+            {imageSources && (
+              <>
+                <source
+                  type="image/avif"
+                  srcSet={imageSources.avifSrcSet}
+                  sizes={ARTICLE_IMAGE_SIZES}
+                />
+                <source
+                  type="image/webp"
+                  srcSet={imageSources.webpSrcSet}
+                  sizes={ARTICLE_IMAGE_SIZES}
+                />
+              </>
+            )}
+            <img
+              src={article.image}
+              width={1600}
+              height={900}
+              alt={article.title}
+              className="w-full h-auto rounded-lg shadow-md"
+              fetchPriority="high"
+              decoding="async"
+            />
+          </picture>
         </div>
       )}
 
