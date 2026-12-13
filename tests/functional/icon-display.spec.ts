@@ -1,4 +1,4 @@
-import { expect, test } from "../fixtures";
+import { dismissDisclaimer, expect, test } from "../fixtures";
 
 const FLAG_PLACEHOLDER =
   '<svg xmlns="http://www.w3.org/2000/svg" width="225" height="150"><rect width="225" height="150" fill="#00843d"/></svg>';
@@ -55,6 +55,9 @@ test("WhatsApp QR code reserves its space before the image loads", async ({ page
   await page.goto("/en", { waitUntil: "domcontentloaded" });
   // The initial loading overlay intercepts pointer events until it lifts.
   await expect(page.locator("[data-loading-overlay]")).toBeHidden({ timeout: 20_000 });
+  // The disclaimer stacks above the WhatsApp button by design (see
+  // phone-usage.spec.ts); a real user dismisses it before tapping WhatsApp.
+  await dismissDisclaimer(page);
   await page.locator("button[aria-label*='WhatsApp']").first().click();
 
   const qr = page.locator("[data-testid='whatsapp-qr-image']");
@@ -100,6 +103,9 @@ test("WhatsApp QR code shows error and retry when generation fails", async ({ pa
 
   await page.goto("/en", { waitUntil: "domcontentloaded" });
   await expect(page.locator("[data-loading-overlay]")).toBeHidden({ timeout: 20_000 });
+  // The disclaimer stacks above the WhatsApp button by design (see
+  // phone-usage.spec.ts); a real user dismisses it before tapping WhatsApp.
+  await dismissDisclaimer(page);
   await page.locator("button[aria-label*='WhatsApp']").first().click();
 
   await expect(page.locator("[data-testid='whatsapp-qr-error']")).toBeVisible({
@@ -119,6 +125,7 @@ test("WhatsApp QR code shows error and retry when generation fails", async ({ pa
 test("WhatsApp message clears after sending", async ({ page }) => {
   await page.goto("/en", { waitUntil: "domcontentloaded" });
   await expect(page.locator("[data-loading-overlay]")).toBeHidden({ timeout: 20_000 });
+  await dismissDisclaimer(page);
 
   const openWidget = async () => {
     await page.locator("button[aria-label*='WhatsApp']").first().click();
@@ -140,6 +147,7 @@ test("WhatsApp message clears after sending", async ({ page }) => {
 test("WhatsApp message is kept when the popup is blocked", async ({ page }) => {
   await page.goto("/en", { waitUntil: "domcontentloaded" });
   await expect(page.locator("[data-loading-overlay]")).toBeHidden({ timeout: 20_000 });
+  await dismissDisclaimer(page);
 
   await page.locator("button[aria-label*='WhatsApp']").first().click();
   await expect(page.getByPlaceholder(/Type your message/i)).toBeVisible();
@@ -159,14 +167,16 @@ test("WhatsApp message is kept when the popup is blocked", async ({ page }) => {
   );
 });
 
-test("team member photo is contained, not cropped", async ({ page }) => {
+// object-cover is deliberate: uniform card fill across the team profile
+// cards (see tests/mobile/phone-usage.spec.ts "team images use object-cover").
+test("team member photo fills its card with object-cover", async ({ page }) => {
   await page.goto("/en/about", { waitUntil: "domcontentloaded" });
 
   const photo = page.locator(".embla__slide img").first();
   await expect(photo).toBeAttached();
 
   const fit = await photo.evaluate((element) => getComputedStyle(element).objectFit);
-  expect(fit).toBe("contain");
+  expect(fit).toBe("cover");
 });
 
 test("phone country flag stays at input scale", async ({ page }) => {
