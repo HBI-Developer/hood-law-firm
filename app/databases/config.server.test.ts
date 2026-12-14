@@ -76,6 +76,7 @@ afterEach(() => {
   resetState();
   delete process.env.DATABASE_PATH;
   delete process.env.DATABASE_READONLY;
+  delete process.env.AWS_LAMBDA_FUNCTION_NAME;
 });
 
 describe("databases/config.server openDatabase", () => {
@@ -119,6 +120,33 @@ describe("databases/config.server openDatabase", () => {
       "foreign_keys = ON",
       "user_version",
     ]);
+  });
+
+  it("opens read-only in a Lambda runtime when DATABASE_READONLY is unset", async () => {
+    vi.stubEnv("DATABASE_PATH", "/tmp/app.db");
+    vi.stubEnv("AWS_LAMBDA_FUNCTION_NAME", "hoodbinadel");
+
+    const { dbWritable } = await loadConfig();
+
+    expect(dbWritable).toBe(false);
+    expect(state.instances[0]?.options).toEqual({ readonly: true, fileMustExist: true });
+    expect(state.instances[0]?.pragmas).toEqual([
+      "busy_timeout = 5000",
+      "foreign_keys = ON",
+      "user_version",
+    ]);
+  });
+
+  it("opens writable in a Lambda runtime when DATABASE_READONLY=false", async () => {
+    vi.stubEnv("DATABASE_PATH", "/tmp/app.db");
+    vi.stubEnv("DATABASE_READONLY", "false");
+    vi.stubEnv("AWS_LAMBDA_FUNCTION_NAME", "hoodbinadel");
+
+    const { dbWritable } = await loadConfig();
+
+    expect(dbWritable).toBe(true);
+    expect(state.instances[0]?.options).toBeUndefined();
+    expect(state.instances[0]?.pragmas).toContain("journal_mode = WAL");
   });
 
   it("falls back to read-only when WAL cannot be enabled", async () => {

@@ -40,10 +40,13 @@ function openDatabase(
   }
 }
 
-const { sqlite, writable: dbWritable } = openDatabase(
-  dbPath,
-  process.env.DATABASE_READONLY === "true",
-);
+// Serverless runtimes (Netlify/Lambda) have a read-only filesystem, so
+// default to a read-only handle there unless explicitly overridden.
+const readOnly =
+  process.env.DATABASE_READONLY === "true" ||
+  (process.env.DATABASE_READONLY !== "false" && Boolean(process.env.AWS_LAMBDA_FUNCTION_NAME));
+
+const { sqlite, writable: dbWritable } = openDatabase(dbPath, readOnly);
 
 const databaseVersion = sqlite.pragma("user_version", { simple: true }) as number;
 if (databaseVersion !== EXPECTED_DATABASE_VERSION) {
