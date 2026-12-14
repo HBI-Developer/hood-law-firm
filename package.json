@@ -43,7 +43,7 @@
   "dependencies": {
     "@formatjs/intl-localematcher": "^0.10.3",
     "@getbrevo/brevo": "^6.2.0",
-    "@hookform/resolvers": "^7.0.9",
+    "@hookform/resolvers": "^7.0.12",
     "@iconify/react": "^6.0.4",
     "@netlify/vite-plugin-react-router": "^4.0.0",
     "@react-router/node": "8.5.3",
