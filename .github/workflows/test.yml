@@ -35,12 +35,12 @@ jobs:
       - name: Export dependency SBOM (CycloneDX)
         run: python3 scripts/generate-sbom.py sbom.cdx.json
       - run: pnpm test:coverage
-      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         if: always()
         with:
           name: coverage
           path: coverage/
-      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         if: always()
         with:
           name: sbom
@@ -65,7 +65,7 @@ jobs:
           key: stryker-${{ runner.os }}-${{ hashFiles('app/**/*.ts', 'app/**/*.tsx', 'package.json', 'pnpm-lock.yaml', 'vitest.config.ts', 'stryker.config.json', 'stryker.quick.config.json') }}
           restore-keys: stryker-${{ runner.os }}-
       - run: pnpm test:mutation
-      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         if: always()
         with:
           name: mutation-report
@@ -98,7 +98,7 @@ jobs:
           else
             pnpm test:e2e:monkey
           fi
-      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         if: always()
         with:
           name: monkey-report
